@@ -79,3 +79,11 @@ A feature is not done until:
 - analytics/logging contain no sensitive payloads;
 - docs are updated;
 - known limitations are stated.
+
+## Android Compatibility
+- Minimum supported Android version: Android 7.0 (Nougat)
+- Minimum SDK: API 24
+- Target SDK: Latest stable version required by Google Play
+- Test notification and background-sync behavior on Android 7 through current Android versions.
+- Verify every Flutter plugin supports API 24 before adding it.
+- Do not increase minSdkVersion without documenting the reason.
