@@ -4,6 +4,7 @@
 Build in vertical slices. Do not ask an AI coding agent to generate the whole production app in one pass. Each milestone must compile, have tests, and be reviewable.
 
 ## 2. Milestones
+Status as of 2026-12-06: M1 and M2 are implemented against local/demo implementations (no Firebase yet). See `DECISIONS.md` §1 for what is and is not done. M0 spikes and the Firebase parts of M1 are still open.
 
 ### Milestone 0 — Product decisions and technical spike
 - Resolve the open decisions in `REQUIREMENTS.md`.
@@ -112,7 +113,8 @@ Use this template with Claude Code:
 > Do not modify unrelated features.
 
 ## 6. Open implementation decisions
-Track decisions here with status, owner, and date. Initial unresolved items:
+Track decisions here with status, owner, and date. Resolved decisions and defaults are logged in `DECISIONS.md`. Initial unresolved items:
+- [x] Event required fields and recurrence: minimal fields, yearly only (2026-12-06, product owner). Defaults for leap days, category edits and past events are in `DECISIONS.md` §3 and await confirmation.
 - [ ] Room event visibility: all members or selected members?
 - [ ] Event shared to multiple rooms: reference, duplicate, or one canonical event with multiple scopes?
 - [ ] High reminder acknowledgement semantics.

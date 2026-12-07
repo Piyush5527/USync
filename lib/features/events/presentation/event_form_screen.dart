@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/providers.dart';
+import '../../../app/theme/app_spacing.dart';
+import '../../../core/errors/failure.dart';
+import '../../../core/time/calendar_date.dart';
+import '../../../shared/widgets/widgets.dart';
+import '../domain/event.dart';
+import '../domain/event_validator.dart';
+import 'event_labels.dart';
+import 'events_providers.dart';
+
+/// Create (when [eventId] is null) or edit an event.
+class EventFormScreen extends ConsumerWidget {
+  const EventFormScreen({super.key, this.eventId, this.initialCategory});
+
+  final String? eventId;
+  final EventCategory? initialCategory;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = eventId;
+    if (id == null) {
+      return _EventForm(
+        existing: null,
+        initialCategory: initialCategory ?? EventCategory.event,
+      );
+    }
+    return ref.watch(eventByIdProvider(id)).when(
+          loading: () => const Scaffold(body: LoadingView()),
+          error: (e, _) => Scaffold(
+            appBar: AppBar(),
+            body: ErrorState(
+                error: e, onRetry: () => ref.invalidate(eventsProvider)),
+          ),
+          data: (event) => event == null
+              ? Scaffold(
+                  appBar: AppBar(),
+                  body: const EmptyState(
+                    icon: Icons.search_off,
+                    title: 'Event not found',
+                    message: 'It may have been deleted.',
+                  ),
+                )
+              : _EventForm(existing: event, initialCategory: event.category),
+        );
+  }
+}
+
+class _EventForm extends ConsumerStatefulWidget {
+  const _EventForm({required this.existing, required this.initialCategory});
+
+  final Event? existing;
+  final EventCategory initialCategory;
+
+  @override
+  ConsumerState<_EventForm> createState() => _EventFormState();
+}
+
+class _EventFormState extends ConsumerState<_EventForm> {
+  late final TextEditingController _title;
+  late final TextEditingController _description;
+  late EventCategory _category;
+  late EventPriority _priority;
+  late bool _allDay;
+  late CalendarDate _date;
+  late int _hour;
+  late int _minute;
+  late String _zone;
+  Map<EventField, EventValidationError> _errors = const {};
+
+  bool get _isEdit => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final zones = ref.read(timeZoneServiceProvider);
+    final existing = widget.existing;
+    _category = widget.initialCategory;
+    _title = TextEditingController(text: existing?.title);
+    _description = TextEditingController(text: existing?.description);
+    _priority = existing?.priority ?? EventPriority.normal;
+    _zone = zones.deviceZoneId;
+
+    final now = zones.toWallTime(ref.read(clockProvider).now(), _zone);
+    _allDay = _category == EventCategory.occasion;
+    _date = now.date;
+    _hour = (now.hour + 1) % 24;
+    _minute = 0;
+
+    switch (existing?.when) {
+      case AllDayWhen(:final date):
+        _allDay = true;
+        _date = date;
+      case TimedWhen(:final startUtc, :final timeZone):
+        _allDay = false;
+        _zone = timeZone;
+        final wall = zones.toWallTime(startUtc, timeZone);
+        _date = wall.date;
+        _hour = wall.hour;
+        _minute = wall.minute;
+      case null:
+    }
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  EventDraft _buildDraft() {
+    final zones = ref.read(timeZoneServiceProvider);
+    return EventDraft(
+      title: _title.text,
+      description: _description.text,
+      category: _category,
+      priority: _category == EventCategory.event ? _priority : null,
+      when: _allDay
+          ? AllDayWhen(_date)
+          : TimedWhen(
+              startUtc: zones.toUtc(WallTime(_date, _hour, _minute), _zone),
+              timeZone: _zone,
+            ),
+    );
+  }
+
+  Future<void> _submit() async {
+    final draft = _buildDraft();
+    final errors = ref.read(eventValidatorProvider).validate(draft);
+    setState(() => _errors = errors);
+    if (errors.isNotEmpty) return;
+
+    final saved = await ref
+        .read(eventEditorProvider.notifier)
+        .save(draft, existing: widget.existing);
+    if (saved && mounted) context.pop();
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(_date.year, _date.month, _date.day),
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) {
+      setState(() => _date = CalendarDate.fromDateTime(picked));
+    }
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: _hour, minute: _minute),
+    );
+    if (picked != null) {
+      setState(() {
+        _hour = picked.hour;
+        _minute = picked.minute;
+      });
+    }
+  }
+
+  void _changeCategory(EventCategory category) {
+    setState(() {
+      _category = category;
+      _allDay = category == EventCategory.occasion;
+      _errors = const {};
+    });
+  }
+
+  String? _error(EventField field) {
+    final error = _errors[field];
+    return error == null ? null : validationMessage(error);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final editor = ref.watch(eventEditorProvider);
+    final isOccasion = _category == EventCategory.occasion;
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_isEdit
+            ? 'Edit ${_category.label.toLowerCase()}'
+            : 'New ${_category.label.toLowerCase()}'),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            if (!_isEdit) ...[
+              SegmentedButton<EventCategory>(
+                segments: [
+                  for (final c in EventCategory.values)
+                    ButtonSegment(
+                      value: c,
+                      label: Text(c == EventCategory.occasion
+                          ? 'Occasion'
+                          : 'Event or task'),
+                      icon: Icon(c == EventCategory.occasion
+                          ? Icons.cake_outlined
+                          : Icons.event_outlined),
+                    ),
+                ],
+                selected: {_category},
+                onSelectionChanged: (s) => _changeCategory(s.first),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            TextField(
+              controller: _title,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: 'Title',
+                errorText: _error(EventField.title),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _description,
+              textCapitalization: TextCapitalization.sentences,
+              minLines: 2,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: 'Description (optional)',
+                errorText: _error(EventField.description),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('All day'),
+              value: _allDay,
+              onChanged: (v) => setState(() => _allDay = v),
+            ),
+            PickerField(
+              label: 'Date',
+              value: formatDate(context, _date, full: true),
+              icon: Icons.calendar_today_outlined,
+              onTap: _pickDate,
+            ),
+            if (!_allDay) ...[
+              const SizedBox(height: AppSpacing.md),
+              PickerField(
+                label: 'Time',
+                value: formatTime(context, _hour, _minute),
+                icon: Icons.schedule,
+                onTap: _pickTime,
+                errorText: _error(EventField.when),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              InfoBanner(
+                icon: Icons.public,
+                message: 'Time zone: $_zone',
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            if (isOccasion)
+              const InfoBanner(
+                icon: Icons.repeat,
+                message: 'Occasions repeat every year.',
+              )
+            else ...[
+              const SectionHeader('Priority'),
+              const SizedBox(height: AppSpacing.sm),
+              SegmentedButton<EventPriority>(
+                segments: [
+                  for (final p in EventPriority.values)
+                    ButtonSegment(
+                      value: p,
+                      label: Text(p.label),
+                      icon: Icon(p.icon),
+                    ),
+                ],
+                selected: {_priority},
+                onSelectionChanged: (s) => setState(() => _priority = s.first),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              InfoBanner(message: _priority.behavior),
+              const SizedBox(height: AppSpacing.xs),
+              const InfoBanner(
+                icon: Icons.hourglass_empty,
+                message:
+                    'Reminder delivery is not enabled in this version yet. '
+                    'Your priority is saved for when it is.',
+              ),
+            ],
+            if (editor.hasError) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                failureMessage(editor.error!),
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            AppButton(
+              label: 'Save',
+              isLoading: editor.isLoading,
+              onPressed: _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,39 @@
+import 'dart:async';
+
+import '../domain/auth_repository.dart';
+
+/// Local stand-in until Firebase Auth is configured. Holds no credentials
+/// and does not persist the session.
+class DemoAuthRepository implements AuthRepository {
+  static const demoUser = AppUser(
+    uid: 'demo-user',
+    displayName: 'Demo User',
+    email: 'demo@usync.local',
+  );
+
+  final _changes = StreamController<AppUser?>.broadcast();
+  AppUser? _user;
+
+  @override
+  bool get isDemo => true;
+
+  @override
+  Stream<AppUser?> authStateChanges() => Stream.multi((controller) {
+        controller.add(_user);
+        final sub = _changes.stream.listen(controller.add);
+        controller.onCancel = sub.cancel;
+      });
+
+  @override
+  Future<AppUser> signInWithGoogle() async {
+    _user = demoUser;
+    _changes.add(_user);
+    return demoUser;
+  }
+
+  @override
+  Future<void> signOut() async {
+    _user = null;
+    _changes.add(null);
+  }
+}

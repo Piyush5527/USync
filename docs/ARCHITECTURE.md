@@ -87,6 +87,8 @@ Within each feature:
 
 Do not let widgets call Firestore directly. Use repositories and use cases.
 
+Implemented so far (see `DECISIONS.md`): `app/` holds the composition root (`providers.dart`), `router.dart` and `theme/`; `core/` holds `errors`, `logging`, `time` and `utils`; `shared/widgets/` holds the reusable UI; `features/` has `auth`, `events` and `settings`. Repository interfaces live in `domain/`; local or demo implementations live in `data/` until the Firebase ones replace them.
+
 ## 4. State management and navigation
 Select one state-management approach and use it consistently. Recommended candidates:
 - Riverpod: good dependency injection, testability, and async state composition.

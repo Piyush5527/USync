@@ -1,0 +1,85 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/providers.dart';
+import '../../../core/errors/failure.dart';
+import '../../../core/time/calendar_date.dart';
+import '../../auth/presentation/auth_providers.dart';
+import '../domain/event.dart';
+import '../domain/event_schedule.dart';
+
+final eventsProvider = StreamProvider.autoDispose<List<Event>>((ref) {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return const Stream.empty();
+  return ref.watch(eventRepositoryProvider).watchEvents(user.uid);
+});
+
+/// Today's date on the device calendar.
+final todayProvider = Provider.autoDispose<CalendarDate>((ref) {
+  final zones = ref.watch(timeZoneServiceProvider);
+  return zones
+      .toWallTime(ref.watch(clockProvider).now(), zones.deviceZoneId)
+      .date;
+});
+
+final occasionsProvider =
+    Provider.autoDispose<AsyncValue<List<ScheduledEvent>>>((ref) {
+  final now = ref.watch(clockProvider).now();
+  final zones = ref.watch(timeZoneServiceProvider);
+  return ref
+      .watch(eventsProvider)
+      .whenData((events) => scheduleOccasions(events, now, zones));
+});
+
+final taskScheduleProvider =
+    Provider.autoDispose<AsyncValue<TaskSchedule>>((ref) {
+  final now = ref.watch(clockProvider).now();
+  final zones = ref.watch(timeZoneServiceProvider);
+  return ref
+      .watch(eventsProvider)
+      .whenData((events) => scheduleTasks(events, now, zones));
+});
+
+final eventByIdProvider =
+    Provider.autoDispose.family<AsyncValue<Event?>, String>((ref, id) {
+  return ref.watch(eventsProvider).whenData(
+        (events) => events.where((e) => e.id == id).firstOrNull,
+      );
+});
+
+final eventEditorProvider =
+    AsyncNotifierProvider.autoDispose<EventEditor, void>(EventEditor.new);
+
+/// Runs save/delete and exposes loading and error state to the UI.
+class EventEditor extends AutoDisposeAsyncNotifier<void> {
+  @override
+  Future<void> build() async {}
+
+  Future<bool> save(EventDraft draft, {Event? existing}) {
+    return _run(() async {
+      final user = ref.read(currentUserProvider);
+      if (user == null) throw const PermissionDeniedFailure();
+      await ref
+          .read(saveEventUseCaseProvider)
+          .call(uid: user.uid, draft: draft, existing: existing);
+    });
+  }
+
+  Future<bool> delete(String eventId) {
+    return _run(() async {
+      final user = ref.read(currentUserProvider);
+      if (user == null) throw const PermissionDeniedFailure();
+      await ref
+          .read(deleteEventUseCaseProvider)
+          .call(uid: user.uid, eventId: eventId);
+    });
+  }
+
+  Future<bool> _run(Future<void> Function() action) async {
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(action);
+    if (state.hasError) {
+      ref.read(loggerProvider).error('events.editor_failed', state.error!);
+    }
+    return !state.hasError;
+  }
+}

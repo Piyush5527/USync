@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+
+enum AppButtonVariant { primary, secondary, text }
+
+class AppButton extends StatelessWidget {
+  const AppButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.isLoading = false,
+    this.variant = AppButtonVariant.primary,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool isLoading;
+  final AppButtonVariant variant;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !isLoading;
+    final callback = enabled ? onPressed : null;
+    final child = isLoading
+        ? const SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Text(label);
+
+    return switch (variant) {
+      AppButtonVariant.primary => icon == null || isLoading
+          ? FilledButton(onPressed: callback, child: child)
+          : FilledButton.icon(
+              onPressed: callback, icon: Icon(icon), label: child),
+      AppButtonVariant.secondary => icon == null || isLoading
+          ? OutlinedButton(onPressed: callback, child: child)
+          : OutlinedButton.icon(
+              onPressed: callback, icon: Icon(icon), label: child),
+      AppButtonVariant.text => TextButton(onPressed: callback, child: child),
+    };
+  }
+}

@@ -1,0 +1,66 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/logging/app_logger.dart';
+import '../core/time/clock.dart';
+import '../core/time/time_zone_service.dart';
+import '../core/utils/id_generator.dart';
+import '../features/auth/data/demo_auth_repository.dart';
+import '../features/auth/domain/auth_repository.dart';
+import '../features/events/data/event_local_data_source.dart';
+import '../features/events/data/event_repository_impl.dart';
+import '../features/events/domain/event_repository.dart';
+import '../features/events/domain/event_use_cases.dart';
+import '../features/events/domain/event_validator.dart';
+
+/// Composition root. Platform-bound values are supplied in `main()`;
+/// tests override any provider here with a fake.
+
+final sharedPreferencesProvider = Provider<SharedPreferences>(
+  (ref) => throw UnimplementedError('Override in main()'),
+);
+
+final timeZoneServiceProvider = Provider<TimeZoneService>(
+  (ref) => throw UnimplementedError('Override in main()'),
+);
+
+final clockProvider = Provider<Clock>((ref) => const SystemClock());
+
+final idGeneratorProvider = Provider<IdGenerator>((ref) => RandomIdGenerator());
+
+final loggerProvider = Provider<AppLogger>((ref) => const DebugAppLogger());
+
+final authRepositoryProvider =
+    Provider<AuthRepository>((ref) => DemoAuthRepository());
+
+final eventLocalDataSourceProvider = Provider<EventLocalDataSource>(
+  (ref) =>
+      SharedPrefsEventLocalDataSource(ref.watch(sharedPreferencesProvider)),
+);
+
+final eventRepositoryProvider = Provider<EventRepository>(
+  (ref) => EventRepositoryImpl(
+    ref.watch(eventLocalDataSourceProvider),
+    ref.watch(loggerProvider),
+  ),
+);
+
+final eventValidatorProvider = Provider<EventValidator>(
+  (ref) => EventValidator(ref.watch(timeZoneServiceProvider)),
+);
+
+final saveEventUseCaseProvider = Provider<SaveEventUseCase>(
+  (ref) => SaveEventUseCase(
+    repository: ref.watch(eventRepositoryProvider),
+    validator: ref.watch(eventValidatorProvider),
+    clock: ref.watch(clockProvider),
+    ids: ref.watch(idGeneratorProvider),
+  ),
+);
+
+final deleteEventUseCaseProvider = Provider<DeleteEventUseCase>(
+  (ref) => DeleteEventUseCase(
+    repository: ref.watch(eventRepositoryProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
