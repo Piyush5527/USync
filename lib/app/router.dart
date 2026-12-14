@@ -8,6 +8,10 @@ import '../features/events/domain/event.dart';
 import '../features/events/presentation/event_details_screen.dart';
 import '../features/events/presentation/event_form_screen.dart';
 import '../features/events/presentation/events_screen.dart';
+import '../features/rooms/presentation/create_room_screen.dart';
+import '../features/rooms/presentation/join_room_screen.dart';
+import '../features/rooms/presentation/room_details_screen.dart';
+import '../features/rooms/presentation/rooms_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../shared/widgets/widgets.dart';
 import 'main_shell.dart';
@@ -18,6 +22,9 @@ abstract final class AppRoutes {
   static const events = '/events';
   static const settings = '/settings';
   static const newEvent = '/events/new';
+  static const rooms = '/rooms';
+  static const newRoom = '/rooms/new';
+  static const joinRoom = '/rooms/join';
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -67,6 +74,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
+              path: AppRoutes.rooms,
+              builder: (_, __) => const RoomsScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
               path: AppRoutes.settings,
               builder: (_, __) => const SettingsScreen(),
             ),
@@ -80,6 +93,22 @@ final routerProvider = Provider<GoRouter>((ref) {
           initialCategory: EventCategory.values
               .asNameMap()[state.uri.queryParameters['category']],
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.newRoom,
+        parentNavigatorKey: rootKey,
+        builder: (_, __) => const CreateRoomScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.joinRoom,
+        parentNavigatorKey: rootKey,
+        builder: (_, __) => const JoinRoomScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.rooms}/:id',
+        parentNavigatorKey: rootKey,
+        builder: (_, state) =>
+            RoomDetailsScreen(roomId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '${AppRoutes.events}/:id',

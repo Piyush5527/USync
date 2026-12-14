@@ -25,8 +25,9 @@ class SettingsScreen extends ConsumerWidget {
           AppCard(
             child: Row(
               children: [
-                CircleAvatar(
-                  child: Text(_initial(user?.displayName)),
+                UserAvatar(
+                  name: user?.displayName ?? '',
+                  photoUrl: user?.photoUrl,
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -56,10 +57,6 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
-
-  static String _initial(String? name) => (name == null || name.isEmpty)
-      ? '?'
-      : name.characters.first.toUpperCase();
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
     final confirmed = await showConfirmDialog(

@@ -1,0 +1,134 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function memberPath(roomId, uid) {
+      return /databases/$(database)/documents/rooms/$(roomId)/members/$(uid);
+    }
+
+    function isActiveMember(roomId) {
+      return signedIn()
+        && exists(memberPath(roomId, request.auth.uid))
+        && get(memberPath(roomId, request.auth.uid)).data.status == 'active';
+    }
+
+    function isRoomHost(roomId) {
+      return isActiveMember(roomId)
+        && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid;
+    }
+
+    function validProfile() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
+        && d.displayName is string && d.displayName.size() <= 200
+        && d.email is string && d.email.size() <= 320
+        && (d.photoUrl == null || (d.photoUrl is string && d.photoUrl.size() <= 2048))
+        && d.updatedAt == request.time
+        && d.createdAt is timestamp;
+    }
+
+    function validEvent(uid, eventId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'id', 'title', 'description', 'category', 'priority', 'allDay', 'date',
+          'startAtUtc', 'timeZone', 'recurrenceRule', 'scope', 'createdBy',
+          'createdAt', 'updatedAt', 'deletedAt'])
+        && d.keys().hasAll([
+          'id', 'title', 'category', 'allDay', 'scope', 'createdBy',
+          'createdAt', 'updatedAt'])
+        && d.id == eventId
+        && d.createdBy == uid
+        && d.scope == 'personal'
+        && d.title is string && d.title.size() <= 120 && !d.title.matches('^\\s*$')
+        && (!('description' in d) || (d.description is string && d.description.size() <= 1000))
+        && d.category in ['occasion', 'event']
+        && validPriority(d)
+        && validWhen(d)
+        && validRecurrence(d)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp
+        && (!('deletedAt' in d) || d.deletedAt == null || d.deletedAt is timestamp);
+    }
+
+    function validPriority(d) {
+      return d.category == 'occasion'
+        ? (!('priority' in d) || d.priority == null)
+        : ('priority' in d && d.priority in ['normal', 'high', 'very_high']);
+    }
+
+    function validWhen(d) {
+      return d.allDay is bool && (d.allDay
+        ? (d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && (!('startAtUtc' in d) || d.startAtUtc == null)
+            && (!('timeZone' in d) || d.timeZone == null))
+        : (d.startAtUtc is timestamp && d.timeZone is string && d.timeZone.size() <= 64
+            && (!('date' in d) || d.date == null)));
+    }
+
+    function validRecurrence(d) {
+      return d.category == 'occasion'
+        ? d.recurrenceRule == 'FREQ=YEARLY'
+        : (!('recurrenceRule' in d) || d.recurrenceRule == null);
+    }
+
+    // A user reads and writes only their own profile and personal events.
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && validProfile();
+      allow update: if isOwner(uid) && validProfile()
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+
+      match /personalEvents/{eventId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validEvent(uid, eventId);
+        // Deleting is a soft delete (deletedAt); hard deletes are not allowed.
+        allow update: if isOwner(uid) && validEvent(uid, eventId)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if false;
+      }
+
+      // Written only by Cloud Functions; the app can read its own list.
+      match /roomMemberships/{roomId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+    }
+
+    // Rooms are written only by Cloud Functions (capacity, tokens, host rules).
+    // Active members can read; former members lose access immediately.
+    match /rooms/{roomId} {
+      allow read: if isActiveMember(roomId);
+      allow write: if false;
+
+      match /members/{memberUid} {
+        allow read: if isActiveMember(roomId);
+        allow write: if false;
+      }
+
+      // Hashes only (never raw tokens); readable by the host to manage invites.
+      match /invites/{inviteId} {
+        allow read: if isRoomHost(roomId);
+        allow write: if false;
+      }
+
+      match /audit/{auditId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

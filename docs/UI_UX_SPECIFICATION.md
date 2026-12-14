@@ -13,6 +13,8 @@ Within Events, use two top tabs:
 
 For a room context, the bottom navigation should expose Events and Messages as requested. Personal mode should still work without a room.
 
+Implemented so far (2026-12-14): the bottom navigation has **Events**, **Rooms** and **Settings**. Messages and the room selector are not built yet. The Rooms tab lists the user's rooms with Create room and Join with code; room details show members (name and photo, host badge), the member count out of 6, and host-only invitation, remove-member and make-host controls.
+
 ## 2. Screen inventory
 
 ### Authentication

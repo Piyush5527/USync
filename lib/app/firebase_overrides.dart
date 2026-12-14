@@ -1,0 +1,44 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+import '../core/config/backend_config.dart';
+import '../features/auth/data/firebase_auth_repository.dart';
+import '../features/auth/data/firestore_user_profile_repository.dart';
+import '../features/events/data/firestore_event_repository.dart';
+import '../features/rooms/data/firestore_room_repository.dart';
+import '../features/rooms/data/functions_room_actions.dart';
+import 'providers.dart';
+
+/// Swaps the demo/local implementations for the Firebase ones.
+/// Only call after `Firebase.initializeApp()` succeeded.
+List<Override> firebaseOverrides() => [
+      authRepositoryProvider.overrideWith(
+        (ref) => FirebaseAuthRepository(
+          auth: FirebaseAuth.instance,
+          googleSignIn: GoogleSignIn.instance,
+          profiles: FirestoreUserProfileRepository(FirebaseFirestore.instance),
+          logger: ref.watch(loggerProvider),
+        ),
+      ),
+      roomRepositoryProvider.overrideWith(
+        (ref) => FirestoreRoomRepository(
+          FirebaseFirestore.instance,
+          ref.watch(loggerProvider),
+        ),
+      ),
+      roomActionsProvider.overrideWith(
+        (ref) => FunctionsRoomActions(
+          FirebaseFunctions.instanceFor(region: functionsRegion),
+          ref.watch(loggerProvider),
+        ),
+      ),
+      eventRepositoryProvider.overrideWith(
+        (ref) => FirestoreEventRepository(
+          FirebaseFirestore.instance,
+          ref.watch(loggerProvider),
+        ),
+      ),
+    ];

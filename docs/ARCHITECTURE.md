@@ -87,7 +87,9 @@ Within each feature:
 
 Do not let widgets call Firestore directly. Use repositories and use cases.
 
-Implemented so far (see `DECISIONS.md`): `app/` holds the composition root (`providers.dart`), `router.dart` and `theme/`; `core/` holds `errors`, `logging`, `time` and `utils`; `shared/widgets/` holds the reusable UI; `features/` has `auth`, `events` and `settings`. Repository interfaces live in `domain/`; local or demo implementations live in `data/` until the Firebase ones replace them.
+Implemented so far (see `DECISIONS.md`): `app/` holds the composition root (`providers.dart`), `router.dart` and `theme/`; `core/` holds `errors`, `logging`, `time` and `utils`; `shared/widgets/` holds the reusable UI; `features/` has `auth`, `events` and `settings`. Repository interfaces live in `domain/`; local or demo implementations live in `data/` and are replaced by the Firebase ones when Firebase is configured (`app/firebase_overrides.dart`).
+
+Rooms add a `features/rooms` feature and a backend in `functions/` (Cloud Functions, TypeScript, Node 22, region `asia-south1`). The app reads rooms from Firestore through `RoomRepository` and changes them only through `RoomActions`, which calls the functions; Firestore rules deny all client writes to room data. Demo mode and tests use `InMemoryRoomService`, a local copy of the same rules. See `DECISIONS.md` D18 to D24.
 
 ## 4. State management and navigation
 Select one state-management approach and use it consistently. Recommended candidates:

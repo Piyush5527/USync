@@ -18,6 +18,9 @@ class DemoAuthRepository implements AuthRepository {
   bool get isDemo => true;
 
   @override
+  AppUser? get currentUser => _user;
+
+  @override
   Stream<AppUser?> authStateChanges() => Stream.multi((controller) {
         controller.add(_user);
         final sub = _changes.stream.listen(controller.add);

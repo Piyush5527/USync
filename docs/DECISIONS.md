@@ -1,86 +1,219 @@
 # Decisions and Project Memory
 
-Living log of decisions made while building, and the current state of the codebase. Update it whenever a decision is made or a milestone changes. Open product questions stay in `DEVELOPMENT_ROADMAP.md` §6.
+Living log of what was built, decisions made, and the current state of the codebase. Update it whenever a decision is made or a milestone changes. Open product questions stay in `DEVELOPMENT_ROADMAP.md` §6.
 
-## 1. Current state
+## 1. Current state (2026-12-14)
 
 | Milestone | Status |
 |---|---|
-| M1 Foundation and auth | Done with a **demo** auth stand-in. Real Firebase/Google sign-in is not wired. |
-| M2 Personal events | Done. Occasions (yearly) and Events/Tasks, with CRUD, validation, next-occurrence and local persistence. |
-| M3-M7 | Not started. |
+| M1 Foundation and auth | Done and confirmed on a physical phone (Realme RMX3853): Google sign-in works and creates the `users/{uid}` profile in Firestore. Falls back to a local demo mode when Firebase is not configured. |
+| M2 Personal events | Code complete. Occasions (yearly) and Events/Tasks: create, edit, soft delete, validation, next occurrence, stored in Firestore (or locally in demo mode). Creating an event writes it to `users/{uid}/personalEvents` (confirmed by the owner). Edit, delete, restart persistence and offline behavior have not been checked on the device yet. |
+| M3 Rooms and membership | Code complete in the app and the backend, **not deployed and not tried on a device.** Create room, invitation codes, join, leave, remove member, transfer host, 6-member cap, several rooms per user. Needs the Cloud Functions deployed (Blaze plan) before it works against Firebase; in demo mode it runs on a local copy of the rules. |
+| M4-M7 | Not started. |
 
-Not yet implemented, though the docs describe them: Firebase (Auth, Firestore, Functions, FCM), rooms, notifications and reminders, Google Calendar sync, messages, CI, Firestore rules.
+Verification status:
 
-## 2. Decisions made
+| Check | Result |
+|---|---|
+| `dart format` | Clean |
+| `flutter analyze` | No errors or warnings. Only `deprecated_member_use` hints for `package:flutter/material.dart` (see §7). |
+| `flutter test` | 85 tests pass (Flutter 3.50.2): 60 earlier, plus 16 on the room rules (cap, invites, host rules) and 9 on the room screens |
+| Debug APK with rooms | Built successfully on 2026-12-14 with `cloud_functions` added (about 6 minutes). Same Kotlin Gradle Plugin warning only. |
+| Cloud Functions build | `npm run build` (TypeScript 7, strict) compiles with no errors. The functions have **no automated tests** (D17); only the token helpers were checked once by hand. |
+| Cloud Functions deployed | **No.** Needs the Blaze plan, the Firebase CLI and a deploy (see §8). |
+| Updated Firestore rules (rooms) | **Not published yet.** The rules in the repo now include rooms; the ones in the console are the older version. |
+| Debug APK | Built successfully on 2026-12-11 with the Firebase plugins and the Google services Gradle plugin (about 8 minutes). Only the known Kotlin Gradle Plugin warning appeared. |
+| Security tests for Firestore rules | **None.** The owner chose not to add automated rules tests (see D17). The rules in `firestore.rules` are untested. |
+| Firestore rules deployed | **Yes.** The owner pasted `firestore.rules` into the Firebase console (Firestore > Rules) and published them. Profile and event writes are accepted, so the rules are not rejecting valid data. |
+| Google sign-in on a device | **Works** (owner confirmed on a phone, 2026-12-14). |
+| Event created on the device | **Saved in Firestore** under `users/{uid}/personalEvents` (owner confirmed in the console). |
+| Edit, delete, restart, offline on the device | **Not checked yet.** |
 
-Each decision is dated 2026-12-06 and was approved by the product owner unless marked *(default)*.
+## 2. Work log
+
+**2026-12-06**
+- Read the nine spec documents. Product owner chose: M1 + M2 scope, Riverpod + go_router, no Firebase yet (interfaces + fakes), minimal events with yearly recurrence only.
+- Scaffolded the Flutter Android project (`com.usync.usync`, `minSdk` 24) and the layered structure under `lib/`.
+- Built core utilities (errors, logging, clock, IDs, `CalendarDate`/`WallTime`, IANA time zones), the shared widgets, theme, router, demo auth, and the events feature end to end.
+- Wrote 55 tests (domain, data, widget flows, shared widgets). Format and analyze clean.
+- Debug APK built only after pinning Gradle to JDK 17 (the PATH `java` is 1.8).
+
+**2026-12-07**
+- Restored `usync.iml`, which had been deleted during cleanup. `.idea/modules.xml` still referenced it, which broke the Android Studio module.
+- Explained why Android Studio showed "not applicable for the main.dart configuration": no Android device or emulator was running, and the project is Android-only.
+- Android Studio updated and now bundles Java 25, which Gradle 7.6 cannot run on. Fix: `flutter config --jdk-dir` pointing at JDK 17.
+- Flutter was upgraded by the owner from 3.22.2 to 3.50.2. Fixed `CardTheme` to `CardThemeData` and `withOpacity` to `withValues`.
+- The old Android Gradle files (generated by Flutter 3.22) failed to build. Regenerated them from the 3.50.2 template: Gradle 9.5.0, Android Gradle Plugin 9.3.1, Kotlin 2.4.20, `.kts` files. Kept `minSdk = 24` and the "USync" label. Debug APK built (about 20 minutes the first time). The build auto-installed Android SDK Platform 36, Build-Tools 36 and NDK r28c.
+
+**2026-12-11**
+- Product owner created Firebase project `usync-bf679`, registered the Android app `com.usync.usync`, added the debug SHA-1/SHA-256, enabled Google sign-in, and created Firestore (Standard edition, production mode, region Delhi per the owner's recollection).
+- Placed `google-services.json` in `android/app/` (git-ignored). The final file contains the Android OAuth client and web client IDs.
+- Added `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_sign_in` and the Google services Gradle plugin (4.6.0).
+- Added `FirebaseAuthRepository`, `FirestoreUserProfileRepository`, `FirestoreEventRepository`, `FirestoreEventCodec`, and `app/firebase_overrides.dart`. `main()` uses them when Firebase initialises, else demo mode.
+- Wrote `firestore.rules`, `firebase.json` and `firestore.indexes.json`.
+- Added codec tests (60 Flutter tests in total).
+- Drafted Node-based emulator tests for the rules in `firebase-tests/`. The npm install failed once (the private npm registry reset the connection). The owner then decided against Node tooling, so the folder, its `.gitignore` entry and the half-finished install were deleted. No Node dependency remains in the repository.
+- Rebuilt the debug APK with the Firebase plugins (built successfully).
+
+**2026-12-14**
+- Owner published the Firestore rules by pasting `firestore.rules` into the console.
+- Owner ran the app on a physical phone: Google sign-in works and a new document appeared in `users`.
+- Owner created an event. It did not appear in Google Calendar, which is expected (calendar sync is M5 and not built). At first it also seemed missing from Firestore; it was there, in the `personalEvents` subcollection under the user document, which the console shows only after clicking the user.
+- Phone logs could not be read with `adb logcat`: the phone does not expose the app's log lines. Use the Android Studio Run panel instead.
+- Owner confirmed the personal-events layout (`users/{uid}/personalEvents`) stays as is.
+- **M3 rooms started.** Owner decisions: Cloud Functions in TypeScript (D18), multi-use 7-day revocable invitations (D19), host must transfer before leaving (D20), members see name and photo only (D21).
+- Backend: `functions/` with `createRoom`, `createInvite`, `revokeInvite`, `previewInvite`, `joinRoom`, `leaveRoom`, `removeRoomMember`, `transferHost`. Capacity, invitation and membership change in one Firestore transaction. Compiles cleanly.
+- `firestore.rules` extended: rooms, members, invitations are readable only by active members (invitations by the host); no client writes to rooms; users read their own `roomMemberships`.
+- App: Rooms tab (list, create, join with preview, details with members, host controls for invitations, remove member, make host, leave). `RoomActions` and `RoomRepository` interfaces with Firebase implementations and an in-memory implementation for demo mode and tests. `cloud_functions` added.
+- `AuthRepository` gained `currentUser`. `UserAvatar` added to the shared widgets and reused in Settings.
+- Installing the functions dependencies needed `npm install --engine-strict=false`: the local Node is 24, the deployed runtime is Node 22, and the npm setup enforces engine versions.
+
+## 3. Decisions made
+
+Approved by the product owner unless marked *(default)*.
 
 | # | Decision | Why / consequence |
 |---|---|---|
-| D1 | Scope of the first build is M1 + M2. | Rooms, notifications, sync and messages each need their own open decisions resolved. |
-| D2 | State management is **Riverpod** (`flutter_riverpod`) and navigation is **go_router**. | Recommended in `ARCHITECTURE.md` §4. Gives DI by provider overrides, so tests swap fakes in. |
-| D3 | No Firebase yet. Everything sits behind interfaces with local implementations. | No Firebase project exists. `AuthRepository` has a `DemoAuthRepository`. `EventRepository` has a local, `shared_preferences`-backed implementation. A Firebase implementation replaces them in `app/providers.dart` without touching UI or domain code. |
-| D4 | Events use the minimal field set and **yearly-only recurrence**. | Open decisions #3 and #4 in `REQUIREMENTS.md`. The model leaves room for more rules (`RecurrenceFrequency` enum). |
-| D5 | Personal events are stored locally under `events_v1_<uid>` as JSON in the schema's field names. | Survives restarts offline. The JSON shape matches `DATABASE_SCHEMA.md`, so Firestore can reuse the mapper. |
-| D6 | Deleting an event is a **soft delete** (`deletedAt` tombstone). | Needed later for sync reconciliation (`GOOGLE_CALENDAR_SYNC.md` §6). Reads hide tombstones. |
-| D7 | Android `applicationId` is the placeholder `com.usync.usync`. *(default)* | It must be changed **before** registering the app in Firebase, because it has to match `google-services.json`. |
-| D8 | `minSdk` is 24, as required by `CLAUDE.md`. | Set in `android/app/build.gradle`. |
+| D1 | First build scope was M1 + M2. | Rooms, notifications, sync and messages each need open decisions resolved first. |
+| D2 | **Riverpod** (`flutter_riverpod`) for state and DI, **go_router** for navigation. | Recommended in `ARCHITECTURE.md` §4. Provider overrides let tests swap in fakes. |
+| D3 | Everything sits behind interfaces with local/demo implementations first. *Superseded in part by D9-D11: the Firebase implementations now exist and are used when configured.* | The local `EventRepositoryImpl` and `DemoAuthRepository` remain as the fallback and as test doubles. |
+| D4 | Events use the minimal field set and **yearly-only recurrence**. | Open decisions #3 and #4. The model leaves room for more rules (`RecurrenceFrequency`). |
+| D5 | Local storage key is `events_v1_<uid>` with JSON in the schema's field names. | Demo mode survives restarts. The JSON shape is reused by the Firestore codec. |
+| D6 | Deleting an event is a **soft delete** (`deletedAt` tombstone). | Needed later for sync reconciliation. Reads hide tombstones. |
+| D7 | Android `applicationId` is `com.usync.usync`. *(default)* | Was a placeholder; it is now the registered Firebase package name. Changing it later means re-registering the app and replacing `google-services.json`. |
+| D8 | `minSdk` is 24, as required by `CLAUDE.md`. | Set in `android/app/build.gradle.kts`. |
+| D9 | Firebase project `usync-bf679`, Firestore Standard edition, Native mode, production mode. | Region should be confirmed in Project settings (Default GCP resource location). It cannot be changed later. |
+| D10 | Firebase is initialised from `android/app/google-services.json` through the Google services Gradle plugin. No `firebase_options.dart`. | Keeps the API key out of Dart sources. The JSON is git-ignored; each developer downloads their own. |
+| D11 | `main()` swaps in the Firebase repositories only if `Firebase.initializeApp()` succeeds; otherwise it logs and runs demo mode. | The app still runs without config. The welcome screen shows the demo notice only in demo mode. |
+| D12 | Personal events live at `users/{uid}/personalEvents/{eventId}` with `Timestamp` fields. The profile at `users/{uid}` holds `displayName`, `email`, `photoUrl`, `createdAt`, `updatedAt`. | Matches `DATABASE_SCHEMA.md`. The profile is readable only by its owner, so emails are not exposed to others. Open decision #12 (room members seeing emails) is still open. |
+| D13 | A Firestore write not confirmed within 5 seconds is treated as queued offline. | Firestore completes writes only on server confirmation, which never comes while offline. A write the server rejects later is only logged (see §9). |
+| D14 | The rules forbid hard deletes. | Same reason as D6. |
+| D15 | Events saved in demo mode are **not** migrated to Firestore. | They belong to the demo user id, which has no relation to a Google account. |
+| D16 | Gradle files follow the Flutter 3.50.2 template (Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20, `.kts`). | Needed because the 3.22 files cannot build with Flutter 3.50. |
+| D17 | **No automated security tests for the Firestore rules, and no Node/npm tooling in this repository.** Owner decision, 2026-12-11. | This is a known gap against `CLAUDE.md` (Definition of Done: "authorization and privacy behavior are tested"), `DATABASE_SCHEMA.md` §4 and `REQUIREMENTS.md` §8 ("Security tests prove non-members cannot access room data"). Consequence: a rules mistake would not be caught before release, and it matters most from M3 (rooms) onward. The gap must be revisited before shared data (rooms) is built and before any release. **Rooms are now built without those tests**, so the Cloud Functions and the room rules are unverified beyond a successful compile. |
+| D18 | Rooms are built on **Cloud Functions in TypeScript** (`functions/`, Node 22 runtime, region `asia-south1`). The app never writes room data; Firestore rules deny all client writes to `rooms/**` and `users/*/roomMemberships/**`. | Owner decision, 2026-12-14. Needed for the atomic 6-member cap, hashed tokens and host-only actions. Requires the Blaze plan, the Firebase CLI and a deploy (§8). Node tooling lives only inside `functions/`. |
+| D19 | Invitation tokens are **multi-use, expire after 7 days, and the host can cancel them.** Only a SHA-256 hash of the secret is stored. The raw token (`<roomId>.<inviteId>.<secret>`, 64 characters) is returned once. | Owner decision (open decision #11 resolved). The 6-member cap still applies. More than 10 failed attempts in 10 minutes by one user is rate-limited. |
+| D20 | **The host must transfer hosting before leaving.** If the host is the only member, leaving closes (archives) the room. | Owner decision (open decision #10 resolved). |
+| D21 | Members see each other's **name and photo only.** Emails are never copied into room data. | Owner decision (open decision #12 resolved). Name and photo come from the Google sign-in token at join time and are not refreshed afterwards. |
+| D22 | A per-user index `users/{uid}/roomMemberships/{roomId}`, written only by the functions, lists a user's active rooms. | One simple query and simple rules for the rooms list. |
+| D23 | Membership changes are written to `rooms/{roomId}/audit` (ids and timestamps only). Clients cannot read it. | FR-ROOM-09. No screen shows it yet. |
+| D24 | Demo mode and tests use `InMemoryRoomService`, a local copy of the backend rules. | A test double and demo aid, not a security boundary. It must be kept in step with `functions/` by hand. |
 
-## 3. Behavior defaults chosen (need product-owner confirmation)
+## 4. Behavior defaults chosen (need product-owner confirmation)
 
-These were implemented because the code needed some behavior. None touches sync, notification delivery, or shared data. Please confirm or change them.
+Implemented because the code needed some behavior. None touches sync, notification delivery, or shared data. Please confirm or change them.
 
-- **Occasions always repeat yearly and events never repeat.** The category decides it. The user does not pick a recurrence.
+- **Occasions always repeat yearly and events never repeat.** The category decides it.
 - **Feb 29 occasions** fall on **Feb 28** in non-leap years.
-- **Category cannot be changed when editing** an event. It is chosen at creation only.
-- **No end time.** `FR-EVT-04` lists no end field, so only a start is stored. Add it with calendar sync (M5).
-- **Occasions may be all-day or timed.** All-day is the default for occasions. Events default to timed.
+- **Category cannot be changed when editing** an event.
+- **No end time.** `FR-EVT-04` lists no end field. Add it with calendar sync (M5).
+- **Occasions may be all-day or timed.** All-day is the default for occasions; events default to timed.
 - **Timed events** store UTC plus the IANA zone captured from the device at creation. The zone is shown but not editable.
-- **Past events** stay visible under a "Past" heading on the Events & Tasks tab. There is no completion state yet.
-- **Title limit is 120 characters** and **description limit is 1000.** These are the only limits invented.
+- **Past events** stay visible under a "Past" heading. There is no completion state yet.
+- **Title limit 120 characters, description limit 1000.** The only limits invented. Enforced in the app and in the Firestore rules.
 - **Priority is saved but does nothing yet.** The form says so. Reminder delivery arrives in M4.
+- **Room names are 1 to 60 characters.** Chosen by me; the spec only says "length limit to be selected".
+- **A removed member can rejoin only with an invitation created after their removal.** An older code that still works for everyone else is refused for them. A member who left on their own can rejoin with any valid code.
+- **No limit** on how many rooms a person creates or joins, or on how many invitation codes a host creates.
+- **An archived room** (the last member left) is kept, not deleted, and its invitations stop working.
+- **The host sees a list of active invitation codes** (expiry and use count, never the code itself) and can cancel them.
+- **Failed invitation attempts are limited** to 10 per 10 minutes per user.
+- **Room events and messages are not part of M3.** Shared events and chat come with their own milestones.
 
-## 4. Conventions
+## 5. Conventions
 
-- Layers per feature: `domain` (entities, interfaces, use cases, no Flutter UI), `data` (storage, mappers, repository implementations), `presentation` (screens, providers, widgets).
-- `app/providers.dart` is the composition root. Platform-bound values (`SharedPreferences`, time zone service) are overridden in `main()`; tests override any provider with a fake.
-- Reusable UI lives in `lib/shared/widgets/` (`AppCard`, `AppButton`, `AppBadge`, `EmptyState`, `ErrorState`, `LoadingView`, `AsyncValueView`, `PickerField`, `InfoBanner`, `SectionHeader`, `showConfirmDialog`). Check there before writing a new widget; add new generic widgets there and export them from `widgets.dart`.
-- Widgets never call storage directly. They use providers, which use repositories and use cases.
+- Layers per feature: `domain` (entities, interfaces, use cases), `data` (storage, mappers, repository implementations), `presentation` (screens, providers, widgets).
+- `app/providers.dart` is the composition root. `app/firebase_overrides.dart` swaps in the Firebase implementations. Platform-bound values are overridden in `main()`; tests override any provider with a fake.
+- Reusable UI lives in `lib/shared/widgets/` (`AppCard`, `AppButton`, `AppBadge`, `EmptyState`, `ErrorState`, `LoadingView`, `AsyncValueView`, `PickerField`, `InfoBanner`, `SectionHeader`, `showConfirmDialog`). Check there first; export new generic widgets from `widgets.dart`.
+- Widgets never call storage or Firebase directly. They use providers, which use repositories and use cases.
 - Loggers get event names and error types only, never titles, descriptions, tokens or messages.
-- Comments are kept short. Code and names should carry the meaning.
+- Comments are short. Names and structure carry the meaning.
 - Dates: all-day items use `CalendarDate` (no zone). Timed items store UTC plus an IANA zone id. `WallTime` is a clock reading with no zone.
+- Secrets: `google-services.json`, keystores, `.env*` and `node_modules` are git-ignored.
 
-## 5. Dependencies
+## 6. Dependencies
 
-Constrained with caret ranges. Resolved versions are in `pubspec.lock`. Checked on 2026-12-06 for API 24 support, license, and native code.
+Caret ranges; resolved versions are in `pubspec.lock`. Checked for API 24 support and license.
 
-| Package | Why | Native code | Android minSdk | License |
+| Package | Why | Native | Android minSdk | License |
 |---|---|---|---|---|
 | `flutter_riverpod` | State management and DI | No | n/a | MIT |
-| `go_router` | Navigation and auth redirects (Flutter team package) | No | n/a | BSD-3 |
-| `shared_preferences` | Local persistence of personal events | Yes | 19 | BSD-3 |
+| `go_router` | Navigation and auth redirects | No | n/a | BSD-3 |
+| `shared_preferences` | Local storage for demo mode | Yes | 19 | BSD-3 |
 | `timezone` | IANA time zone rules for DST-correct recurrence | No | n/a | BSD-2 |
 | `flutter_timezone` | Reads the device IANA zone id | Yes | 21 | Apache-2.0 |
+| `firebase_core` | Firebase initialisation | Yes | Flutter's `minSdk` (24) | BSD-3 |
+| `firebase_auth` | Sign-in with a Google credential | Yes | Flutter's `minSdk` (24) | BSD-3 |
+| `cloud_firestore` | App data and offline cache | Yes | Flutter's `minSdk` (24) | BSD-3 |
+| `google_sign_in` | Native Google account picker (Credential Manager) | Yes | 24 | BSD-3 |
+| `cloud_functions` | Calls the room Cloud Functions | Yes | Flutter's `minSdk` (24) | BSD-3 |
 
-`flutter_timezone` declares `compileSdk 35`. See the toolchain note below.
+`functions/` has its own npm dependencies (not part of the app): `firebase-admin` ^14.6.0, `firebase-functions` ^7.4.0, `typescript` ^7.0.2, `@types/node`. The npm registry configured on this machine is a private one (`doriansr.dialogos.fi:4873`); installs worked on the second try after one connection reset.
 
-## 6. Toolchain notes
+## 7. Toolchain and environment
 
-- The app was built on Flutter 3.22.2. By 2026-12-07 the installed Flutter is **3.50.2**; the owner upgraded it. The code was fixed for it (`CardTheme` became `CardThemeData`, `withOpacity` became `withValues`) and all tests pass. `pubspec.yaml` still declares the old minimum SDK (`>=3.4.3`), but the code now needs Flutter 3.27 or newer.
-- Flutter 3.50 deprecates `package:flutter/material.dart` in favor of `package:material_ui/material_ui.dart`. This shows as `deprecated_member_use` hints, not errors. Migrating means adding a dependency, so it is left for the owner to approve.
-- On 2026-12-07 the Android Gradle files were regenerated from the Flutter 3.50.2 template (Gradle 9.5.0, Android Gradle Plugin 9.3.1, Kotlin 2.4.20, `.kts` build files). The old 3.22 files failed with `:gradle:compileKotlin ... Language version 1.4 is no longer supported`. Our customisations were kept: `minSdk = 24` and the "USync" app label. `applicationId` is still `com.usync.usync`. The debug APK builds. That build installed Android SDK Platform 36, Build-Tools 36 and NDK r28c automatically.
-- `targetSdk` and `compileSdk` come from the Flutter 3.50 defaults (`flutter.targetSdkVersion`). Check the value against the current Google Play requirement before release.
-- Build warning: `flutter_timezone` and `shared_preferences_android` still apply the Kotlin Gradle Plugin, which "future versions of Flutter will fail to build". Watch for plugin updates that support Built-in Kotlin.
-- The `java` on `PATH` is 1.8. Flutter's JDK is set to JDK 17 with `flutter config --jdk-dir "C:\Program Files\Java\jdk-17.0.11+9"` (done 2026-12-07). Before that it used Android Studio's bundled JDK (21, then 25), which the old Gradle 7.6 could not run on. The new Gradle 9.5 setup needs JDK 17 or newer. The debug build succeeded (2026-12-06) with Gradle pinned to JDK 17, without changing any config files:
-  `JAVA_HOME=<jdk17>` and `GRADLE_OPTS="-Dorg.gradle.java.home=<jdk17>"`, then `flutter build apk --debug`. On this machine JDK 17 is at `C:\Program Files\Java\jdk-17.0.11+9`. Alternatively run `flutter config --jdk-dir <jdk17>`.
-- `flutter_timezone` warns that it wants `compileSdk 35`. The build installed Android SDK Platform 35 automatically and then succeeded. The app's own `compileSdk` is still the Flutter default (34). Raising it, along with `targetSdk`, belongs with the Flutter upgrade.
+- **Flutter 3.50.2** (upgraded by the owner on 2026-12-07; it was 3.22.2). `pubspec.yaml` still declares the old minimum SDK (`>=3.4.3`), but the code now needs Flutter 3.27 or newer (`withValues`, `CardThemeData`).
+- **Material deprecation:** Flutter 3.50 deprecates `package:flutter/material.dart` in favor of `package:material_ui/material_ui.dart`. This shows as `deprecated_member_use` hints, not errors. Migrating adds a dependency, so it is left for the owner to approve.
+- **Java:** the `java` on `PATH` is 1.8, and Android Studio now bundles Java 25. Flutter is pointed at JDK 17 with `flutter config --jdk-dir "C:\Program Files\Java\jdk-17.0.11+9"`. Gradle 9.5 needs JDK 17 or newer. Android Studio's Settings > Gradle page has no "Gradle JDK" field for this project; the Flutter setting is what counts. Restart Android Studio after changing it.
+- **Android SDK:** platforms 34, 35, 36, Build-Tools 36 and NDK r28c are installed (the last three were added automatically by builds). An emulator, `Pixel_3a_API_34`, exists.
+- **`targetSdk` / `compileSdk`** come from the Flutter 3.50 defaults. Check them against the current Google Play requirement before release.
+- **Build warning:** `flutter_timezone` and `shared_preferences_android` still apply the Kotlin Gradle Plugin; "future versions of Flutter will fail to build". Watch for plugin updates that support Built-in Kotlin.
+- Python is not installed on this machine. Node 24 is.
+- `functions/` uses TypeScript 7, which removed the old `node10` module resolution; `tsconfig.json` uses `nodenext`. The deployed runtime is Node 22 (`engines.node`), the local Node is 24, so local installs use `npm install --engine-strict=false`.
+- The Firebase CLI is **not installed** here. The owner installs it (`npm install -g firebase-tools`) and runs `firebase login` to deploy.
+- Functions region is `asia-south1`. It must match `functionsRegion` in `lib/core/config/backend_config.dart`.
 
-## 7. Known limitations
+## 8. How to run and test
 
-- The sign-in is a demo stand-in with no real identity. Events are stored on the device only.
-- The profile is not persisted to a backend (`FR-AUTH-02` needs Firestore).
+```powershell
+flutter pub get
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+flutter run            # pick the Pixel_3a_API_34 emulator or a USB device
+```
+
+Deploying the rules (needs `firebase login`, the Firebase CLI, and the owner's approval): `firebase deploy --only firestore:rules --project usync-bf679`. Alternatively paste `firestore.rules` into the console (Firestore > Rules > Publish).
+
+Deploying the room backend (needs the **Blaze plan**, the Firebase CLI and `firebase login`; the first deploy may ask to enable Cloud Functions, Cloud Build and Artifact Registry APIs):
+
+```powershell
+npm install -g firebase-tools
+firebase login
+cd functions
+npm install --engine-strict=false
+cd ..
+firebase deploy --only functions,firestore:rules --project usync-bf679
+```
+
+## 9. Known limitations
+
+- Events are never sent to Google Calendar (sync is M5, not built). Nothing in the app reads or writes Google Calendar yet.
+- Edit, delete, restart persistence and offline behavior of Firestore events have not been checked on a device.
+- **No security tests for the Firestore rules** (D17). Nothing automated proves that one user cannot read or write another user's data, or that the field validation works. The only related test is a unit test on the local (demo) repository, which checks per-user separation of the on-device store, not Firestore. Rules written without tests can also contain syntax or logic errors that only show up when they are deployed.
+- The profile has no `preferences.timeZone` yet.
+- A write the server rejects after the 5-second offline window is only logged. The UI has already treated it as saved.
+- `FirestoreEventRepository` has no automated test beyond the codec.
+- Demo mode keeps events on the device only, and rooms in memory (lost when the app closes).
+- **Rooms do nothing against Firebase until the functions and the updated rules are deployed.** Before that the app shows "Rooms are not available yet" for room actions.
+- The room Cloud Functions and the room rules have no automated tests (D17). Only a successful compile and the in-memory copy of the rules (D24) exist. Mistakes in the real backend would not be caught.
+- Member names and photos are copied when someone joins and are not updated if they change their Google profile.
+- Firebase App Check is not enabled, so the functions accept calls from any client that can sign in.
+- No screen shows the audit log. There is no way to close a room that still has members (the host must remove everyone or transfer and leave).
 - "Today" and "in N days" are computed when the list is built. They do not tick over at midnight while the app stays open.
 - Malformed stored records are skipped (and counted in a log line) rather than repaired.
-- No account deletion or export (`FR-AUTH-05`).
-- No CI yet.
+- No account deletion or export (`FR-AUTH-05`), no CI, no App Check.
+
+## 10. Next steps
+
+Owner:
+0. **To make rooms work:** upgrade the Firebase project to the Blaze plan, install the Firebase CLI, log in, and run the deploy in §8. Then publish the updated rules (the deploy does this too).
+1. Confirm the Firestore region (Project settings > General > Default GCP resource location).
+2. ~~Deploy `firestore.rules`~~ Done on 2026-12-14. Any later change to `firestore.rules` must be published again (console paste or the deploy command above).
+3. Confirm the defaults in §4, and decide on the `material_ui` migration.
+
+Engineering:
+1. On the phone, check edit, delete, restart persistence and airplane-mode behavior of events.
+2. After the deploy, test rooms with two Google accounts on two devices: create, invite, join, seventh member refused, remove, transfer, leave.
+3. Add CI (format, analyze, tests, build).
+4. Next milestone is M4 (notifications). Its open decisions are listed in `REQUIREMENTS.md` §7 (acknowledgement rule, repeat cap, Very High dismissal).

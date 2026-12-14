@@ -112,6 +112,28 @@ users/{uid}/notificationJobs/{jobId}
   idempotencyKey
 ```
 
+### Implemented for rooms (2026-12-14)
+Written only by Cloud Functions; clients cannot write these paths.
+```text
+users/{uid}/roomMemberships/{roomId}     # index of the user's active rooms
+  roomId, name, role: "host" | "member", joinedAt
+
+rooms/{roomId}/members/{uid}
+  uid, role, status: "active" | "left" | "removed", displayName, photoUrl,
+  joinedAt, leftAt, removedAt, removedBy        # name and photo only; no email
+
+rooms/{roomId}/invites/{inviteId}
+  tokenHash (SHA-256 of the secret), createdBy, createdAt, expiresAt (7 days),
+  maxUses (null), useCount, revokedAt            # raw token is never stored
+
+rooms/{roomId}/audit/{auditId}
+  type, actorUid, targetUid, at                  # ids only; not readable by clients
+
+rateLimits/{uid}                                  # failed invitation attempts; server only
+  failures: [epoch millis]
+```
+`rooms/{roomId}.status` is `"active"` or `"archived"` (set when the last member leaves). Invitation token format: `<roomId>.<inviteId>.<secret>`.
+
 ## 3. Notes and cautions
 - Do not store raw invitation tokens. Store a cryptographic hash and compare a hash of the submitted token.
 - Avoid a public `memberCount` as authoritative. Maintain it transactionally or compute it from membership documents. Capacity enforcement must happen in a trusted transaction.

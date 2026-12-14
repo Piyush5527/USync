@@ -4,7 +4,7 @@
 Build in vertical slices. Do not ask an AI coding agent to generate the whole production app in one pass. Each milestone must compile, have tests, and be reviewable.
 
 ## 2. Milestones
-Status as of 2026-12-06: M1 and M2 are implemented against local/demo implementations (no Firebase yet). See `DECISIONS.md` §1 for what is and is not done. M0 spikes and the Firebase parts of M1 are still open.
+Status as of 2026-12-14: M1 is done, M2 is code complete, and M3 (rooms) is code complete in the app and the Cloud Functions but not deployed or tried on a device (needs the Blaze plan and a deploy; see `DECISIONS.md` §8). Google sign-in and saving an event to Firestore are confirmed on a physical phone, and the Security Rules are published. Still open: checking edit, delete and offline behavior on the device, and CI. There are no automated tests for the Firestore rules (owner decision, `DECISIONS.md` D17). M0 spikes (notifications, Calendar OAuth) are not done. See `DECISIONS.md` §1 and §10.
 
 ### Milestone 0 — Product decisions and technical spike
 - Resolve the open decisions in `REQUIREMENTS.md`.
@@ -115,6 +115,7 @@ Use this template with Claude Code:
 ## 6. Open implementation decisions
 Track decisions here with status, owner, and date. Resolved decisions and defaults are logged in `DECISIONS.md`. Initial unresolved items:
 - [x] Event required fields and recurrence: minimal fields, yearly only (2026-12-06, product owner). Defaults for leap days, category edits and past events are in `DECISIONS.md` §3 and await confirmation.
+- [ ] Security tests for Firestore rules: the owner declined automated emulator tests on 2026-12-11 (`DECISIONS.md` D17). This conflicts with the M3 exit criteria ("security tests pass"), the release checklist and `CLAUDE.md`. Revisit before building rooms.
 - [ ] Room event visibility: all members or selected members?
 - [ ] Event shared to multiple rooms: reference, duplicate, or one canonical event with multiple scopes?
 - [ ] High reminder acknowledgement semantics.
@@ -122,8 +123,9 @@ Track decisions here with status, owner, and date. Resolved decisions and defaul
 - [ ] Repeat reminder expiry/count cap.
 - [ ] Message maximum length and rate limits.
 - [ ] Message edit/delete policy.
-- [ ] Host departure and ownership transfer.
-- [ ] Invite token expiry and usage policy.
+- [x] Host departure and ownership transfer: the host must transfer before leaving; a sole host leaving closes the room (2026-12-14, product owner; `DECISIONS.md` D20).
+- [x] Invite token expiry and usage policy: multi-use, 7 days, revocable by the host (2026-12-14, product owner; D19).
+- [x] Room member visibility: name and photo only, no email (2026-12-14, product owner; D21).
 - [ ] Calendar selection defaults and read-only/import policy.
 - [ ] Shared event calendar fan-out policy.
 - [ ] Calendar conflict resolution policy.

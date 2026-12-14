@@ -19,6 +19,8 @@ abstract interface class AuthRepository {
   /// True while sign-in is a local stand-in rather than real Google sign-in.
   bool get isDemo;
 
+  AppUser? get currentUser;
+
   /// Emits the current user immediately, then on every change.
   Stream<AppUser?> authStateChanges();
 

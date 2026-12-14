@@ -8,9 +8,13 @@ import 'package:usync/features/events/data/event_local_data_source.dart';
 
 import 'fakes.dart';
 
-Widget buildTestApp({EventLocalDataSource? source}) {
+Widget buildTestApp({
+  EventLocalDataSource? source,
+  List<Override> overrides = const [],
+}) {
   return ProviderScope(
     overrides: [
+      ...overrides,
       timeZoneServiceProvider.overrideWithValue(testZones()),
       clockProvider.overrideWithValue(FixedClock(testNow)),
       idGeneratorProvider.overrideWithValue(SequentialIdGenerator()),

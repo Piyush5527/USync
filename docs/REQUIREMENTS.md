@@ -126,9 +126,9 @@ Creates a room, issues invitation tokens, manages membership, and can remove mem
 7. Should Very High alert sound be user-selectable? What is the maximum alert duration?
 8. What is the maximum repeat duration/count for High reminders and High messages?
 9. Do messages support editing/deletion, replies, or reactions in MVP?
-10. Can host ownership be transferred? What happens if host leaves?
-11. Are invitation tokens single-use, multi-use, expiring, or revocable?
-12. Should room members be able to see each other's email addresses?
+10. ~~Can host ownership be transferred? What happens if host leaves?~~ **Resolved 2026-12-14:** the host must transfer hosting before leaving; a sole host leaving closes the room.
+11. ~~Are invitation tokens single-use, multi-use, expiring, or revocable?~~ **Resolved 2026-12-14:** multi-use, expire after 7 days, revocable by the host.
+12. ~~Should room members be able to see each other's email addresses?~~ **Resolved 2026-12-14:** members see name and photo only, never email.
 13. Which Google Calendars are selected by default? Should imported events be read-only?
 14. How should conflicts resolve when the same event is edited in app and Google Calendar?
 15. Should room events sync to every member's Google Calendar, only creator's calendar, or a selected calendar per member?

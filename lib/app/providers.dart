@@ -12,6 +12,9 @@ import '../features/events/data/event_repository_impl.dart';
 import '../features/events/domain/event_repository.dart';
 import '../features/events/domain/event_use_cases.dart';
 import '../features/events/domain/event_validator.dart';
+import '../features/rooms/data/in_memory_room_service.dart';
+import '../features/rooms/domain/room_actions.dart';
+import '../features/rooms/domain/room_repository.dart';
 
 /// Composition root. Platform-bound values are supplied in `main()`;
 /// tests override any provider here with a fake.
@@ -32,6 +35,24 @@ final loggerProvider = Provider<AppLogger>((ref) => const DebugAppLogger());
 
 final authRepositoryProvider =
     Provider<AuthRepository>((ref) => DemoAuthRepository());
+
+/// One in-memory backend shared by the room read and command providers.
+/// Used in demo mode and tests; Firebase mode overrides both providers.
+final _demoRoomServiceProvider = Provider<InMemoryRoomService>(
+  (ref) => InMemoryRoomService(
+    currentUser: () => ref.read(authRepositoryProvider).currentUser,
+    clock: ref.watch(clockProvider),
+    ids: ref.watch(idGeneratorProvider),
+  ),
+);
+
+final roomRepositoryProvider = Provider<RoomRepository>(
+  (ref) => ref.watch(_demoRoomServiceProvider),
+);
+
+final roomActionsProvider = Provider<RoomActions>(
+  (ref) => ref.watch(_demoRoomServiceProvider),
+);
 
 final eventLocalDataSourceProvider = Provider<EventLocalDataSource>(
   (ref) =>

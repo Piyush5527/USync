@@ -27,6 +27,15 @@ All mutations should be idempotent where retries are possible. Use request IDs/i
   - Host only.
   - Cannot remove host unless transfer policy is used.
 
+Implemented in `functions/` (callable, region `asia-south1`). Beyond the operations above:
+- `previewInvite({ token })`: validates a token and returns room name, host name, member count and whether it is full, without joining. Counts toward the failed-attempt limit.
+- `revokeInvite({ roomId, inviteId })`: host only.
+- `transferHost({ roomId, newHostUid })`: host only; the new host must be an active member.
+- `createInvite` returns `{ inviteId, token, expiresAtMillis }`; the token is shown once. Invitations are multi-use and last 7 days.
+- `leaveRoom`: a host with other members gets `HOST_TRANSFER_REQUIRED`; a sole host leaving archives the room.
+- `removeRoomMember`: the host cannot remove themself (`HOST_ACTION_REQUIRED`). A removed person needs an invitation created after the removal to rejoin.
+- Errors carry the stable code in `details.code`. More than 10 failed invitation attempts in 10 minutes returns `RATE_LIMITED`.
+
 ### Events
 - `createRoomEvent({ roomId, event })`
 - `updateRoomEvent({ roomId, eventId, patch, expectedVersion })`

@@ -48,3 +48,7 @@ app.*.map.json
 .env
 .env.*
 *.secret
+
+# Cloud Functions build output and dependencies
+functions/node_modules/
+functions/lib/
