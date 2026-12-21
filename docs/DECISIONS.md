@@ -8,7 +8,7 @@ Living log of what was built, decisions made, and the current state of the codeb
 |---|---|
 | M1 Foundation and auth | Done and confirmed on a physical phone (Realme RMX3853): Google sign-in works and creates the `users/{uid}` profile in Firestore. Falls back to a local demo mode when Firebase is not configured. |
 | M2 Personal events | Code complete. Occasions (yearly) and Events/Tasks: create, edit, soft delete, validation, next occurrence, stored in Firestore (or locally in demo mode). Creating an event writes it to `users/{uid}/personalEvents` (confirmed by the owner). Edit, delete, restart persistence and offline behavior have not been checked on the device yet. |
-| M3 Rooms and membership | Code complete in the app and the backend, **not deployed and not tried on a device.** Create room, invitation codes, join, leave, remove member, transfer host, 6-member cap, several rooms per user. Needs the Cloud Functions deployed (Blaze plan) before it works against Firebase; in demo mode it runs on a local copy of the rules. |
+| M3 Rooms and membership | Code complete in the app and the backend, functions deployed 2026-12-21, **not yet tried on a device.** Create room, invitation codes, join, leave, remove member, transfer host, 6-member cap, several rooms per user. Needs the Cloud Functions deployed (Blaze plan) before it works against Firebase; in demo mode it runs on a local copy of the rules. |
 | M4-M7 | Not started. |
 
 Verification status:
@@ -20,7 +20,7 @@ Verification status:
 | `flutter test` | 85 tests pass (Flutter 3.50.2): 60 earlier, plus 16 on the room rules (cap, invites, host rules) and 9 on the room screens |
 | Debug APK with rooms | Built successfully on 2026-12-14 with `cloud_functions` added (about 6 minutes). Same Kotlin Gradle Plugin warning only. |
 | Cloud Functions build | `npm run build` (TypeScript 7, strict) compiles with no errors. The functions have **no automated tests** (D17); only the token helpers were checked once by hand. |
-| Cloud Functions deployed | **No.** Needs the Blaze plan, the Firebase CLI and a deploy (see §8). |
+| Cloud Functions deployed | **Yes (2026-12-21, reported by the owner).** First deploy needed three fixes: `FUNCTIONS_DISCOVERY_TIMEOUT=60` (slow module load), the Cloud Build role on the Compute Engine default service account, and a lockfile with only public registry URLs. Not yet exercised from a device. |
 | Updated Firestore rules (rooms) | **Not published yet.** The rules in the repo now include rooms; the ones in the console are the older version. |
 | Debug APK | Built successfully on 2026-12-11 with the Firebase plugins and the Google services Gradle plugin (about 8 minutes). Only the known Kotlin Gradle Plugin warning appeared. |
 | Security tests for Firestore rules | **None.** The owner chose not to add automated rules tests (see D17). The rules in `firestore.rules` are untested. |
@@ -148,7 +148,7 @@ Caret ranges; resolved versions are in `pubspec.lock`. Checked for API 24 suppor
 | `google_sign_in` | Native Google account picker (Credential Manager) | Yes | 24 | BSD-3 |
 | `cloud_functions` | Calls the room Cloud Functions | Yes | Flutter's `minSdk` (24) | BSD-3 |
 
-`functions/` has its own npm dependencies (not part of the app): `firebase-admin` ^14.6.0, `firebase-functions` ^7.4.0, `typescript` ^7.0.2, `@types/node`. The npm registry configured on this machine is a private one (`doriansr.dialogos.fi:4873`); installs worked on the second try after one connection reset.
+`functions/` has its own npm dependencies (not part of the app): `firebase-admin` ^14.6.0, `firebase-functions` ^7.4.0, `typescript` ^7.0.2, `@types/node`. `functions/package-lock.json` must only point at `registry.npmjs.org`: Cloud Build cannot reach a private registry, and a lockfile with private URLs makes `npm install` crash there ("Exit handler never called"). Install with `npm install --engine-strict=false --registry=https://registry.npmjs.org/` and check `grep -c` of your private host in the lockfile is 0 before deploying.
 
 ## 7. Toolchain and environment
 
