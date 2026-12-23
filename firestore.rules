@@ -98,6 +98,14 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Push tokens of this user's devices; Cloud Functions read them.
+      match /devices/{token} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['updatedAt'])
+          && request.resource.data.updatedAt == request.time;
+      }
+
       // Written only by Cloud Functions; the app can read its own list.
       match /roomMemberships/{roomId} {
         allow read: if isOwner(uid);
@@ -119,6 +127,13 @@ service cloud.firestore {
       // Hashes only (never raw tokens); readable by the host to manage invites.
       match /invites/{inviteId} {
         allow read: if isRoomHost(roomId);
+        allow write: if false;
+      }
+
+      // Active members read what was sent while they were in the room.
+      match /messages/{messageId} {
+        allow read: if isActiveMember(roomId)
+          && request.auth.uid in resource.data.participantUids;
         allow write: if false;
       }
 

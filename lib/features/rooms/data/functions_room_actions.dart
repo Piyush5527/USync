@@ -5,6 +5,38 @@ import '../domain/room.dart';
 import '../domain/room_actions.dart';
 import '../domain/room_failure.dart';
 
+/// Maps a callable error to a failure the app can show.
+RoomFailure roomFailureFrom(FirebaseFunctionsException e) {
+  final details = e.details;
+  final raw = details is Map ? details['code'] : null;
+  final byCode = raw is String ? _codes[raw] : null;
+  if (byCode != null) return RoomFailure(byCode);
+
+  return RoomFailure(switch (e.code) {
+    'unavailable' || 'deadline-exceeded' => RoomErrorCode.unavailable,
+    'unauthenticated' => RoomErrorCode.unauthenticated,
+    'permission-denied' => RoomErrorCode.permissionDenied,
+    // The function itself was not found: backend not deployed.
+    'not-found' => RoomErrorCode.serviceNotReady,
+    _ => RoomErrorCode.unknown,
+  });
+}
+
+const _codes = {
+  'UNAUTHENTICATED': RoomErrorCode.unauthenticated,
+  'PERMISSION_DENIED': RoomErrorCode.permissionDenied,
+  'ROOM_NOT_FOUND': RoomErrorCode.roomNotFound,
+  'INVITE_INVALID': RoomErrorCode.inviteInvalid,
+  'INVITE_EXPIRED': RoomErrorCode.inviteExpired,
+  'INVITE_REVOKED': RoomErrorCode.inviteRevoked,
+  'ROOM_FULL': RoomErrorCode.roomFull,
+  'ALREADY_MEMBER': RoomErrorCode.alreadyMember,
+  'HOST_ACTION_REQUIRED': RoomErrorCode.hostActionRequired,
+  'HOST_TRANSFER_REQUIRED': RoomErrorCode.hostTransferRequired,
+  'RATE_LIMITED': RoomErrorCode.rateLimited,
+  'INVALID_ARGUMENT': RoomErrorCode.invalidArgument,
+};
+
 /// Calls the Cloud Functions in `functions/`. Tokens and room names are never
 /// logged.
 class FunctionsRoomActions implements RoomActions {
@@ -22,40 +54,9 @@ class FunctionsRoomActions implements RoomActions {
       return Map<String, dynamic>.from(result.data as Map);
     } on FirebaseFunctionsException catch (e) {
       _logger.error('rooms.$name.failed', e);
-      throw _toFailure(e);
+      throw roomFailureFrom(e);
     }
   }
-
-  RoomFailure _toFailure(FirebaseFunctionsException e) {
-    final details = e.details;
-    final raw = details is Map ? details['code'] : null;
-    final byCode = raw is String ? _codes[raw] : null;
-    if (byCode != null) return RoomFailure(byCode);
-
-    return RoomFailure(switch (e.code) {
-      'unavailable' || 'deadline-exceeded' => RoomErrorCode.unavailable,
-      'unauthenticated' => RoomErrorCode.unauthenticated,
-      'permission-denied' => RoomErrorCode.permissionDenied,
-      // The function itself was not found: backend not deployed.
-      'not-found' => RoomErrorCode.serviceNotReady,
-      _ => RoomErrorCode.unknown,
-    });
-  }
-
-  static const _codes = {
-    'UNAUTHENTICATED': RoomErrorCode.unauthenticated,
-    'PERMISSION_DENIED': RoomErrorCode.permissionDenied,
-    'ROOM_NOT_FOUND': RoomErrorCode.roomNotFound,
-    'INVITE_INVALID': RoomErrorCode.inviteInvalid,
-    'INVITE_EXPIRED': RoomErrorCode.inviteExpired,
-    'INVITE_REVOKED': RoomErrorCode.inviteRevoked,
-    'ROOM_FULL': RoomErrorCode.roomFull,
-    'ALREADY_MEMBER': RoomErrorCode.alreadyMember,
-    'HOST_ACTION_REQUIRED': RoomErrorCode.hostActionRequired,
-    'HOST_TRANSFER_REQUIRED': RoomErrorCode.hostTransferRequired,
-    'RATE_LIMITED': RoomErrorCode.rateLimited,
-    'INVALID_ARGUMENT': RoomErrorCode.invalidArgument,
-  };
 
   @override
   Future<String> createRoom(String name) async {

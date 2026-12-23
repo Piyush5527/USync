@@ -9,8 +9,9 @@ Living log of what was built, decisions made, and the current state of the codeb
 | M1 Foundation and auth | Done and confirmed on a physical phone (Realme RMX3853): Google sign-in works and creates the `users/{uid}` profile in Firestore. Falls back to a local demo mode when Firebase is not configured. |
 | M2 Personal events | Code complete. Occasions (yearly) and Events/Tasks: create, edit, soft delete, validation, next occurrence, stored in Firestore (or locally in demo mode). Creating an event writes it to `users/{uid}/personalEvents` (confirmed by the owner). Edit, delete, restart persistence and offline behavior have not been checked on the device yet. |
 | M3 Rooms and membership | Code complete in the app and the backend, functions deployed 2026-12-21; **create and join confirmed on a device 2026-12-22** (other room actions not yet reported). Create room, invitation codes, join, leave, remove member, transfer host, 6-member cap, several rooms per user. Needs the Cloud Functions deployed (Blaze plan) before it works against Firebase; in demo mode it runs on a local copy of the rules. |
-| M4 Notifications | Part 1 done 2026-12-23: Normal and High reminders for personal events. **Not yet tried on a device.** Part 2 (Very High full-screen alarm) built 2026-12-23, **not yet tried on a device.** |
-| M5-M7 | Not started. |
+| M4 Notifications | Part 1 done 2026-12-23: Normal and High reminders for personal events. Part 2 (Very High full-screen alarm) built 2026-12-23. **Owner confirmed 2026-12-23: the Very High alarm works with the phone locked and the app removed from the background, and email/password sign-in works.** High repeats, Done and the stop after five also confirmed. Not yet tested: alarm timeout, silent mode, reboot. |
+| M6 Messages | Built 2026-12-23, **not yet deployed or tried on a device.** One chat per room, Normal/High, read receipts, push notifications. |
+| M5, M7 | Not started. |
 
 Verification status:
 
@@ -160,6 +161,21 @@ Implementation choices (please confirm):
 - Event tiles: date block, title, one detail line; no badge pills; priority shown only for High and Very High. Lists grouped Today / Tomorrow / This week / Later.
 - Time is chosen on a scroll wheel (date keeps the calendar).
 - Settings sections are accordions; Sign out stays visible.
+
+## Messages (M6, owner approved 2026-12-23)
+
+- One chat per room. High repeats every 2 minutes until read, 10 minutes at most. Notifications show only the sender's name. Tapping your own message shows who read it and when.
+
+Implementation choices (please confirm):
+
+- **New members do not see messages sent before they joined** (`participantUids`).
+- Sending and read marks go through Cloud Functions (`sendRoomMessage`, `markMessagesRead`). 1000 characters, 30 messages a minute.
+- Read receipts are a per-recipient `readBy` map on the message, not the subcollection in `DATABASE_SCHEMA.md`: at most 5 recipients, far fewer reads.
+- High repeats are scheduled **on the receiving phone** when the push arrives, not by a server task queue as the spec proposed. No push received means no repeats. Reading on another device cancels them by a second push.
+- "Read" means the chat is open in the foreground with the message loaded on screen's list.
+- Push tokens: `users/{uid}/devices/{token}`, removed on sign out. New dependency: `firebase_messaging` (BSD-3, API 24).
+- The chat shows the latest 100 messages. No editing, deleting or unread badge yet.
+- Deploy: `firebase deploy --only firestore,functions`; the compute service account also needs **Firebase Cloud Messaging API Admin**.
 
 ## 5. Conventions
 

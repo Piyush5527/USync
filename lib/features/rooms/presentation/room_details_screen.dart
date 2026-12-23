@@ -69,6 +69,12 @@ class _RoomBody extends ConsumerWidget {
           label: '${room.memberCount} of $maxRoomMembers members',
           icon: Icons.group_outlined,
         ),
+        const SizedBox(height: AppSpacing.md),
+        AppButton(
+          label: 'Messages',
+          icon: Icons.chat_bubble_outline,
+          onPressed: () => context.push('/rooms/${room.id}/chat'),
+        ),
         const SizedBox(height: AppSpacing.lg),
         const SectionHeader('Members'),
         const SizedBox(height: AppSpacing.sm),

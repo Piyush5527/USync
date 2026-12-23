@@ -25,10 +25,13 @@ class ReminderPermissions {
 /// A tapped reminder, or an alarm that opened the app.
 @immutable
 class ReminderTap {
-  const ReminderTap(this.key, {this.isAlarm = false});
+  const ReminderTap(this.key, {this.isAlarm = false, this.roomId});
 
   final String key;
   final bool isAlarm;
+
+  /// Set for a message notification.
+  final String? roomId;
 }
 
 /// The device's notification system.

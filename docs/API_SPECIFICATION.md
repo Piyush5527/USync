@@ -57,6 +57,8 @@ Implemented in `functions/` (callable, region `asia-south1`). Beyond the operati
   - Sender or host according to final policy.
   - Must preserve audit/read semantics as required.
 
+Implemented (2026-12-23): `sendRoomMessage` as above, and `markMessagesRead({ roomId, messageIds })` in place of `markMessageRead`. `deleteRoomMessage` is not built.
+
 ### Calendar
 - `startCalendarSync({ connectionId, direction, calendarIds? })`
 - `syncCalendarChanges({ connectionId, syncToken? })`

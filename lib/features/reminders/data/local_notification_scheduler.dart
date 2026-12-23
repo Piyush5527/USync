@@ -34,14 +34,22 @@ Future<void> _cancelKey(
 }
 
 const _alarmPrefix = 'alarm:';
+
+/// Message notifications are not part of the event schedule.
+const _messagePrefix = 'msg:';
 const _alarmChannel = MethodChannel('usync/alarm');
 
 /// Android's FLAG_INSISTENT: repeat the sound until cancelled.
 const _insistent = 4;
 
-ReminderTap _tapFrom(String payload) => payload.startsWith(_alarmPrefix)
-    ? ReminderTap(payload.substring(_alarmPrefix.length), isAlarm: true)
-    : ReminderTap(payload);
+ReminderTap _tapFrom(String payload) {
+  if (payload.startsWith(_messagePrefix)) {
+    return ReminderTap(payload, roomId: payload.split(':')[1]);
+  }
+  return payload.startsWith(_alarmPrefix)
+      ? ReminderTap(payload.substring(_alarmPrefix.length), isAlarm: true)
+      : ReminderTap(payload);
+}
 
 class LocalNotificationScheduler implements ReminderScheduler {
   LocalNotificationScheduler._(this._plugin);
@@ -107,7 +115,10 @@ class LocalNotificationScheduler implements ReminderScheduler {
   Future<void> replaceAll(List<Reminder> reminders) async {
     final wanted = {for (final r in reminders) r.id};
     for (final pending in await _plugin.pendingNotificationRequests()) {
-      if (!wanted.contains(pending.id)) await _plugin.cancel(id: pending.id);
+      final message = pending.payload?.startsWith(_messagePrefix) ?? false;
+      if (!message && !wanted.contains(pending.id)) {
+        await _plugin.cancel(id: pending.id);
+      }
     }
     final exact = (await permissions()).exactAlarms;
     for (final reminder in reminders) {

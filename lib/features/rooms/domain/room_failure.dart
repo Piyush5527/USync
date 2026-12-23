@@ -31,7 +31,7 @@ enum RoomErrorCode {
         hostActionRequired =>
           'The host cannot be removed. Transfer hosting first.',
         hostTransferRequired => 'Choose a new host before leaving the room.',
-        rateLimited => 'Too many failed attempts. Try again in a few minutes.',
+        rateLimited => 'Too many attempts. Try again in a few minutes.',
         invalidArgument => 'Check the details and try again.',
         unavailable => 'No connection. Check your internet and try again.',
         serviceNotReady => 'Rooms are not available yet. Try again later.',

@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +9,7 @@ import 'app/firebase_overrides.dart';
 import 'app/providers.dart';
 import 'core/logging/app_logger.dart';
 import 'core/time/time_zone_service.dart';
+import 'features/messages/data/fcm_push_service.dart';
 import 'features/reminders/data/local_notification_scheduler.dart';
 import 'features/reminders/data/prefs_acknowledgement_store.dart';
 import 'features/reminders/data/prefs_alarm_preference.dart';
@@ -40,6 +42,7 @@ Future<void> main() async {
 Future<bool> _initFirebase(AppLogger logger) async {
   try {
     await Firebase.initializeApp();
+    FirebaseMessaging.onBackgroundMessage(onPushInBackground);
     return true;
   } on Object catch (e, s) {
     logger.error('firebase.init_failed_using_demo_mode', e, s);

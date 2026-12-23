@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -8,6 +9,8 @@ import '../core/config/backend_config.dart';
 import '../features/auth/data/firebase_auth_repository.dart';
 import '../features/auth/data/firestore_user_profile_repository.dart';
 import '../features/events/data/firestore_event_repository.dart';
+import '../features/messages/data/fcm_push_service.dart';
+import '../features/messages/data/firestore_message_repository.dart';
 import '../features/rooms/data/firestore_room_repository.dart';
 import '../features/rooms/data/functions_room_actions.dart';
 import 'providers.dart';
@@ -32,6 +35,20 @@ List<Override> firebaseOverrides() => [
       roomActionsProvider.overrideWith(
         (ref) => FunctionsRoomActions(
           FirebaseFunctions.instanceFor(region: functionsRegion),
+          ref.watch(loggerProvider),
+        ),
+      ),
+      messageRepositoryProvider.overrideWith(
+        (ref) => FirestoreMessageRepository(
+          FirebaseFirestore.instance,
+          FirebaseFunctions.instanceFor(region: functionsRegion),
+          ref.watch(loggerProvider),
+        ),
+      ),
+      pushServiceProvider.overrideWith(
+        (ref) => FcmPushService(
+          FirebaseMessaging.instance,
+          FirebaseFirestore.instance,
           ref.watch(loggerProvider),
         ),
       ),

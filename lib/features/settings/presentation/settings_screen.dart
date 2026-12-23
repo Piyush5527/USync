@@ -79,6 +79,10 @@ class SettingsScreen extends ConsumerWidget {
           'Your events stay on this device and return when you sign in again.',
       confirmLabel: 'Sign out',
     );
-    if (confirmed) await ref.read(authRepositoryProvider).signOut();
+    if (!confirmed) return;
+    final auth = ref.read(authRepositoryProvider);
+    // While still signed in, so this device stops receiving messages.
+    await ref.read(pushServiceProvider).unregister();
+    await auth.signOut();
   }
 }

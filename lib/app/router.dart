@@ -8,6 +8,7 @@ import '../features/events/presentation/event_details_screen.dart';
 import '../features/events/presentation/events_screen.dart';
 import '../features/rooms/presentation/room_details_screen.dart';
 import '../features/rooms/presentation/rooms_screen.dart';
+import '../features/messages/presentation/room_chat_screen.dart';
 import '../features/reminders/presentation/alarm_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../shared/widgets/widgets.dart';
@@ -85,6 +86,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ]),
         ],
+      ),
+      GoRoute(
+        path: '${AppRoutes.rooms}/:id/chat',
+        parentNavigatorKey: rootKey,
+        builder: (_, state) =>
+            RoomChatScreen(roomId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '${AppRoutes.rooms}/:id',

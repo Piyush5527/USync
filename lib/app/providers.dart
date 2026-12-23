@@ -12,6 +12,8 @@ import '../features/events/data/event_repository_impl.dart';
 import '../features/events/domain/event_repository.dart';
 import '../features/events/domain/event_use_cases.dart';
 import '../features/events/domain/event_validator.dart';
+import '../features/messages/data/in_memory_message_repository.dart';
+import '../features/messages/domain/message_repository.dart';
 import '../features/rooms/data/in_memory_room_service.dart';
 import '../features/rooms/domain/room_actions.dart';
 import '../features/rooms/domain/room_repository.dart';
@@ -61,6 +63,17 @@ final reminderSchedulerProvider =
 
 final acknowledgementStoreProvider =
     Provider<AcknowledgementStore>((ref) => InMemoryAcknowledgementStore());
+
+final messageRepositoryProvider = Provider<MessageRepository>(
+  (ref) => InMemoryMessageRepository(
+    currentUser: () => ref.read(authRepositoryProvider).currentUser,
+    rooms: ref.watch(roomRepositoryProvider),
+    clock: ref.watch(clockProvider),
+    ids: ref.watch(idGeneratorProvider),
+  ),
+);
+
+final pushServiceProvider = Provider<PushService>((ref) => NoopPushService());
 
 final alarmPreferenceProvider =
     Provider<AlarmPreference>((ref) => InMemoryAlarmPreference());

@@ -60,6 +60,10 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
     final user = await ref.read(authStateProvider.future);
     if (!mounted || user == null) return;
     final router = ref.read(routerProvider);
+    if (tap.roomId != null) {
+      router.push('/rooms/${tap.roomId}/chat');
+      return;
+    }
     // An alarm that has stopped ringing opens the event instead.
     final ringing = tap.isAlarm &&
         ref.read(clockProvider).now().difference(startOfKey(tap.key)) <
@@ -69,6 +73,14 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
     } else {
       router.push('/events/${eventIdOfKey(tap.key)}');
       if (tap.isAlarm) await ref.read(reminderSchedulerProvider).endAlarm();
+    }
+  }
+
+  Future<void> _registerForPush(String uid) async {
+    try {
+      await ref.read(pushServiceProvider).register(uid);
+    } on Object catch (e) {
+      ref.read(loggerProvider).error('push.register_failed', e);
     }
   }
 
@@ -101,7 +113,13 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
   @override
   Widget build(BuildContext context) {
     ref.listen(authStateProvider, (_, auth) {
-      if (auth.isLoading || auth.valueOrNull != null) return;
+      if (auth.isLoading) return;
+      final user = auth.valueOrNull;
+      if (user != null) {
+        // Not queued: a slow network must not delay event reminders.
+        unawaited(_registerForPush(user.uid));
+        return;
+      }
       _events = null;
       _enqueue(ref.read(reminderSchedulerProvider).cancelAll);
     });
