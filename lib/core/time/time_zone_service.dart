@@ -1,5 +1,6 @@
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+// latest_all keeps old names such as Asia/Calcutta, which devices still report.
+import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'calendar_date.dart';

@@ -8,6 +8,8 @@ import 'app/firebase_overrides.dart';
 import 'app/providers.dart';
 import 'core/logging/app_logger.dart';
 import 'core/time/time_zone_service.dart';
+import 'features/reminders/data/local_notification_scheduler.dart';
+import 'features/reminders/data/prefs_acknowledgement_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,11 +17,16 @@ Future<void> main() async {
   final zones = await TzTimeZoneService.fromDevice();
   final firebaseReady = await _initFirebase(const DebugAppLogger());
 
+  final reminders = await LocalNotificationScheduler.create();
+
   runApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         timeZoneServiceProvider.overrideWithValue(zones),
+        reminderSchedulerProvider.overrideWithValue(reminders),
+        acknowledgementStoreProvider
+            .overrideWithValue(PrefsAcknowledgementStore()),
         if (firebaseReady) ...firebaseOverrides(),
       ],
       child: const UsyncApp(),

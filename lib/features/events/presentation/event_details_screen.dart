@@ -7,6 +7,7 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../core/errors/failure.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../domain/event.dart';
+import '../../reminders/domain/reminder_planner.dart';
 import 'event_labels.dart';
 import 'events_providers.dart';
 import 'widgets/priority_badge.dart';
@@ -89,6 +90,8 @@ class _Details extends ConsumerWidget {
     final theme = Theme.of(context);
     final zones = ref.watch(timeZoneServiceProvider);
     final priority = event.priority;
+    final ringing =
+        ringingReminderKey(event, ref.watch(clockProvider).now(), zones);
 
     final (whenText, zoneText) = switch (event.when) {
       AllDayWhen(:final date) => (
@@ -122,6 +125,20 @@ class _Details extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
+        if (ringing != null) ...[
+          AppButton(
+            label: 'Done, stop reminding',
+            icon: Icons.check,
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              await ref.read(acknowledgementStoreProvider).add(ringing);
+              await ref.read(reminderSchedulerProvider).cancel(ringing);
+              messenger.showSnackBar(
+                  const SnackBar(content: Text('Reminder stopped')));
+            },
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

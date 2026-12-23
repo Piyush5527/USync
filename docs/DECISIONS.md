@@ -9,7 +9,8 @@ Living log of what was built, decisions made, and the current state of the codeb
 | M1 Foundation and auth | Done and confirmed on a physical phone (Realme RMX3853): Google sign-in works and creates the `users/{uid}` profile in Firestore. Falls back to a local demo mode when Firebase is not configured. |
 | M2 Personal events | Code complete. Occasions (yearly) and Events/Tasks: create, edit, soft delete, validation, next occurrence, stored in Firestore (or locally in demo mode). Creating an event writes it to `users/{uid}/personalEvents` (confirmed by the owner). Edit, delete, restart persistence and offline behavior have not been checked on the device yet. |
 | M3 Rooms and membership | Code complete in the app and the backend, functions deployed 2026-12-21; **create and join confirmed on a device 2026-12-22** (other room actions not yet reported). Create room, invitation codes, join, leave, remove member, transfer host, 6-member cap, several rooms per user. Needs the Cloud Functions deployed (Blaze plan) before it works against Firebase; in demo mode it runs on a local copy of the rules. |
-| M4-M7 | Not started. |
+| M4 Notifications | Part 1 done 2026-12-23: Normal and High reminders for personal events. **Not yet tried on a device.** Part 2 (Very High full-screen alarm) not started. |
+| M5-M7 | Not started. |
 
 Verification status:
 
@@ -119,6 +120,29 @@ Implemented because the code needed some behavior. None touches sync, notificati
 - **The host sees a list of active invitation codes** (expiry and use count, never the code itself) and can cancel them.
 - **Failed invitation attempts are limited** to 10 per 10 minutes per user.
 - **Room events and messages are not part of M3.** Shared events and chat come with their own milestones.
+
+## Reminder decisions (owner, 2026-12-23)
+
+- A High reminder stops only when **Done** is pressed (notification button or event screen).
+- Otherwise it stops after **10 minutes** (notifications at 0, 2, 4, 6, 8).
+- Very High: **hold to dismiss**; rings up to 2 minutes, then leaves a missed-reminder notification (part 2).
+- Reminders fire at the start time; all-day items and occasions at **9 AM** device time. No per-event setting.
+
+Implementation choices (please confirm):
+
+- `flutter_local_notifications` ^20.1.0 (BSD-3, API 21+; newer majors need a newer `timezone`). Needs core library desugaring.
+- Reminders are scheduled on the device; no server involved. High uses alarm-clock mode so Doze cannot stretch the 2-minute gap (shows an alarm icon).
+- Exact timing uses `SCHEDULE_EXACT_ALARM`, asked only when a High event is saved; without it reminders may be late.
+- Until part 2, Very High reminds like High.
+- Only the next occurrence of a yearly event is scheduled; opening the app schedules the following one. At most 100 pending.
+- Signing out cancels all reminders. The title is shown on the notification, hidden on a secure lock screen (private visibility).
+
+## Email sign-in (owner request, 2026-12-23)
+
+- Email and password alongside Google; Google is a round icon button (a letter "G" placeholder, not the official logo).
+- Needs the **Email/Password** provider enabled in Firebase Authentication.
+- A name is asked at registration (rooms show it). Password reset by email. Minimum 6 characters (Firebase default).
+- Email addresses are **not verified**. Firebase may let a later Google sign-in with the same address replace the password.
 
 ## 5. Conventions
 

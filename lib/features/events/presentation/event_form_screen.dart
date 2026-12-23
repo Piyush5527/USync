@@ -11,6 +11,7 @@ import '../domain/event.dart';
 import '../domain/event_validator.dart';
 import 'event_labels.dart';
 import 'events_providers.dart';
+import '../../reminders/presentation/reminder_permission_prompt.dart';
 
 /// Create (when [eventId] is null) or edit an event.
 class EventFormScreen extends ConsumerWidget {
@@ -137,7 +138,9 @@ class _EventFormState extends ConsumerState<_EventForm> {
     final saved = await ref
         .read(eventEditorProvider.notifier)
         .save(draft, existing: widget.existing);
-    if (saved && mounted) context.pop();
+    if (!saved || !mounted) return;
+    await ensureReminderPermissions(context, ref, draft.priority);
+    if (mounted) context.pop();
   }
 
   Future<void> _pickDate() async {
@@ -283,13 +286,15 @@ class _EventFormState extends ConsumerState<_EventForm> {
               ),
               const SizedBox(height: AppSpacing.sm),
               InfoBanner(message: _priority.behavior),
-              const SizedBox(height: AppSpacing.xs),
-              const InfoBanner(
-                icon: Icons.hourglass_empty,
-                message:
-                    'Reminder delivery is not enabled in this version yet. '
-                    'Your priority is saved for when it is.',
-              ),
+              if (_priority == EventPriority.veryHigh) ...[
+                const SizedBox(height: AppSpacing.xs),
+                const InfoBanner(
+                  icon: Icons.hourglass_empty,
+                  message:
+                      'The full-screen alarm is not built yet. For now this '
+                      'reminds like High.',
+                ),
+              ],
             ],
             if (editor.hasError) ...[
               const SizedBox(height: AppSpacing.md),

@@ -15,6 +15,7 @@ import '../features/events/domain/event_validator.dart';
 import '../features/rooms/data/in_memory_room_service.dart';
 import '../features/rooms/domain/room_actions.dart';
 import '../features/rooms/domain/room_repository.dart';
+import '../features/reminders/domain/reminder_scheduler.dart';
 
 /// Composition root. Platform-bound values are supplied in `main()`;
 /// tests override any provider here with a fake.
@@ -53,6 +54,13 @@ final roomRepositoryProvider = Provider<RoomRepository>(
 final roomActionsProvider = Provider<RoomActions>(
   (ref) => ref.watch(_demoRoomServiceProvider),
 );
+
+/// Overridden in `main()` with the device implementations.
+final reminderSchedulerProvider =
+    Provider<ReminderScheduler>((ref) => const NoopReminderScheduler());
+
+final acknowledgementStoreProvider =
+    Provider<AcknowledgementStore>((ref) => InMemoryAcknowledgementStore());
 
 final eventLocalDataSourceProvider = Provider<EventLocalDataSource>(
   (ref) =>

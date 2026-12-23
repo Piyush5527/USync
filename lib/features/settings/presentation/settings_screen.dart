@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../reminders/presentation/reminder_settings_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -46,6 +47,8 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           InfoBanner(icon: Icons.public, message: 'Device time zone: $zone'),
+          const SizedBox(height: AppSpacing.lg),
+          const ReminderSettingsSection(),
           const SizedBox(height: AppSpacing.lg),
           AppButton(
             label: 'Sign out',

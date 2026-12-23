@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/reminders/presentation/reminder_sync.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -14,6 +15,7 @@ class UsyncApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       routerConfig: ref.watch(routerProvider),
+      builder: (_, child) => ReminderSync(child: child!),
     );
   }
 }

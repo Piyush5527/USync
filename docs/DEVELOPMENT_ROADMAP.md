@@ -118,9 +118,9 @@ Track decisions here with status, owner, and date. Resolved decisions and defaul
 - [ ] Security tests for Firestore rules: the owner declined automated emulator tests on 2026-12-11 (`DECISIONS.md` D17). This conflicts with the M3 exit criteria ("security tests pass"), the release checklist and `CLAUDE.md`. Revisit before building rooms.
 - [ ] Room event visibility: all members or selected members?
 - [ ] Event shared to multiple rooms: reference, duplicate, or one canonical event with multiple scopes?
-- [ ] High reminder acknowledgement semantics.
+- [x] High reminder acknowledgement semantics: Done button (2026-12-23).
 - [ ] Very High alert dismissal/completion semantics and max alert duration.
-- [ ] Repeat reminder expiry/count cap.
+- [x] Repeat reminder expiry/count cap: 10 minutes for event reminders (2026-12-23); messages still open.
 - [ ] Message maximum length and rate limits.
 - [ ] Message edit/delete policy.
 - [x] Host departure and ownership transfer: the host must transfer before leaving; a sole host leaving closes the room (2026-12-14, product owner; `DECISIONS.md` D20).

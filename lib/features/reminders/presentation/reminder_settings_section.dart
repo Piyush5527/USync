@@ -1,0 +1,61 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/providers.dart';
+import '../../../app/theme/app_spacing.dart';
+import '../../../shared/widgets/widgets.dart';
+import 'reminder_providers.dart';
+
+class ReminderSettingsSection extends ConsumerWidget {
+  const ReminderSettingsSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final permissions = ref.watch(reminderPermissionsProvider).valueOrNull;
+    final scheduler = ref.watch(reminderSchedulerProvider);
+
+    Future<void> request(Future<void> Function() ask) async {
+      await ask();
+      ref.invalidate(reminderPermissionsProvider);
+    }
+
+    Widget row(String label, bool allowed, Future<void> Function() ask) =>
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(label),
+          subtitle: Text(allowed ? 'Allowed' : 'Not allowed'),
+          trailing: allowed
+              ? const Icon(Icons.check_circle_outline)
+              : TextButton(
+                  onPressed: () => request(ask),
+                  child: const Text('Allow'),
+                ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Reminders'),
+        const SizedBox(height: AppSpacing.sm),
+        if (permissions != null)
+          AppCard(
+            child: Column(
+              children: [
+                row('Notifications', permissions.notifications,
+                    scheduler.requestNotifications),
+                row('Exact timing', permissions.exactAlarms,
+                    scheduler.requestExactAlarms),
+              ],
+            ),
+          ),
+        const SizedBox(height: AppSpacing.sm),
+        const InfoBanner(
+          icon: Icons.battery_alert_outlined,
+          message: 'Silent mode, Do Not Disturb and battery saving can mute '
+              'or delay reminders. On some phones you may need to turn off '
+              'battery optimisation for USync.',
+        ),
+      ],
+    );
+  }
+}

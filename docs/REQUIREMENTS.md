@@ -121,7 +121,7 @@ Creates a room, issues invitation tokens, manages membership, and can remove mem
 2. Can one event belong to multiple rooms, or must it be copied?
 3. What exact fields are required for occasions and normal events?
 4. Which recurrence rules are needed beyond yearly?
-5. What is the acknowledgement rule for High event reminders: dismiss, mark complete, or open event?
+5. ~~Acknowledgement rule for High event reminders~~ Resolved 2026-12-23: a Done button.
 6. Should Very High reminders repeat after dismissal if not marked complete?
 7. Should Very High alert sound be user-selectable? What is the maximum alert duration?
 8. What is the maximum repeat duration/count for High reminders and High messages?

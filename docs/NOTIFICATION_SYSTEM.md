@@ -111,3 +111,6 @@ Record observed behavior; do not infer reliability from emulator alone.
 - Provide sensible expiry and escalation caps.
 - Do not use manipulative copy or hide system settings.
 - Make message notification previews configurable to protect privacy on lock screens.
+
+## 11. Decided behavior (2026-12-23)
+See `DECISIONS.md`, "Reminder decisions". High: Done button, 10-minute cap. Very High: hold to dismiss, 2 minutes of ringing. Time: event start, or 9 AM for all-day items.
