@@ -6,6 +6,7 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../core/errors/failure.dart';
 import '../../../shared/widgets/widgets.dart';
 import 'auth_providers.dart';
+import 'email_sign_in_form.dart';
 
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
@@ -41,13 +42,7 @@ class WelcomeScreen extends ConsumerWidget {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppSpacing.xl),
-                  AppButton(
-                    label: 'Continue with Google',
-                    icon: Icons.login,
-                    isLoading: signIn.isLoading,
-                    onPressed: () =>
-                        ref.read(signInControllerProvider.notifier).signIn(),
-                  ),
+                  const EmailSignInForm(),
                   if (signIn.hasError) ...[
                     const SizedBox(height: AppSpacing.md),
                     Text(
@@ -56,6 +51,30 @@ class WelcomeScreen extends ConsumerWidget {
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ],
+                  const SizedBox(height: AppSpacing.md),
+                  const Row(
+                    children: [
+                      Expanded(child: Divider()),
+                      Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                        child: Text('or continue with'),
+                      ),
+                      Expanded(child: Divider()),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Center(
+                    child: SocialIconButton(
+                      letter: 'G',
+                      tooltip: 'Continue with Google',
+                      onPressed: signIn.isLoading
+                          ? null
+                          : () => ref
+                              .read(signInControllerProvider.notifier)
+                              .signInWithGoogle(),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
                   const InfoBanner(
                     icon: Icons.calendar_month_outlined,
@@ -68,8 +87,7 @@ class WelcomeScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.md),
                     const InfoBanner(
                       icon: Icons.science_outlined,
-                      message:
-                          'Demo mode: Google sign-in is not connected in this '
+                      message: 'Demo mode: sign-in is not connected in this '
                           'build. Your events are saved on this device only.',
                     ),
                   ],

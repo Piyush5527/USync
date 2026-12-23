@@ -9,7 +9,7 @@ void main() {
     await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.byTooltip('Continue with Google'), findsOneWidget);
     expect(find.textContaining('does not give USync access'), findsOneWidget);
     expect(find.textContaining('Demo mode'), findsOneWidget);
     expect(find.text('Events'), findsNothing);
@@ -40,7 +40,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.byTooltip('Continue with Google'), findsOneWidget);
     expect(find.text('Settings'), findsNothing);
   });
 }

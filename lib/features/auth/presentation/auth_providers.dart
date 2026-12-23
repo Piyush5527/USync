@@ -19,16 +19,30 @@ class SignInController extends AutoDisposeAsyncNotifier<void> {
   @override
   Future<void> build() async {}
 
-  Future<void> signIn() async {
+  Future<bool> signInWithGoogle() => _run((auth) => auth.signInWithGoogle());
+
+  Future<bool> signInWithEmail(String email, String password) =>
+      _run((auth) => auth.signInWithEmail(email, password));
+
+  Future<bool> register(String name, String email, String password) =>
+      _run((auth) =>
+          auth.registerWithEmail(name: name, email: email, password: password));
+
+  Future<bool> resetPassword(String email) =>
+      _run((auth) => auth.sendPasswordReset(email));
+
+  Future<bool> _run(Future<Object?> Function(AuthRepository) action) async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
+    final result = await AsyncValue.guard(() async {
       try {
-        await ref.read(authRepositoryProvider).signInWithGoogle();
+        await action(ref.read(authRepositoryProvider));
       } on Failure {
         rethrow;
       } on Object {
         throw const AuthFailure();
       }
     });
+    state = result;
+    return !result.hasError;
   }
 }

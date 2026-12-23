@@ -30,7 +30,8 @@ class FirebaseAuthRepository implements AuthRepository {
   AppUser? get currentUser => _toUser(_auth.currentUser);
 
   @override
-  Stream<AppUser?> authStateChanges() => _auth.authStateChanges().map(_toUser);
+  // userChanges also reports the name being set just after registration.
+  Stream<AppUser?> authStateChanges() => _auth.userChanges().map(_toUser);
 
   @override
   Future<AppUser> signInWithGoogle() async {
@@ -58,6 +59,71 @@ class FirebaseAuthRepository implements AuthRepository {
       _logger.error('auth.firebase_sign_in_failed:${e.code}', e);
       throw const AuthFailure();
     }
+  }
+
+  @override
+  Future<AppUser> signInWithEmail(String email, String password) =>
+      _withEmail(() async {
+        final credential = await _auth.signInWithEmailAndPassword(
+            email: email, password: password);
+        return credential.user;
+      });
+
+  @override
+  Future<AppUser> registerWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  }) =>
+      _withEmail(() async {
+        final credential = await _auth.createUserWithEmailAndPassword(
+            email: email, password: password);
+        await credential.user?.updateDisplayName(name);
+        await credential.user?.reload();
+        // The backend reads the name from the token, so issue a new one.
+        await _auth.currentUser?.getIdToken(true);
+        return _auth.currentUser;
+      });
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      throw _emailFailure(e);
+    }
+  }
+
+  Future<AppUser> _withEmail(Future<User?> Function() action) async {
+    try {
+      final user = _toUser(await action());
+      if (user == null) throw const AuthFailure();
+      await _saveProfile(user);
+      return user;
+    } on FirebaseAuthException catch (e) {
+      throw _emailFailure(e);
+    }
+  }
+
+  AuthFailure _emailFailure(FirebaseAuthException e) {
+    _logger.error('auth.email_failed:${e.code}', e);
+    return switch (e.code) {
+      'invalid-credential' ||
+      'wrong-password' ||
+      'user-not-found' =>
+        const AuthFailure('Wrong email or password.'),
+      'email-already-in-use' => const AuthFailure(
+          'This email already has an account. Sign in, or use Google.'),
+      'weak-password' => const AuthFailure('Choose a stronger password.'),
+      'invalid-email' => const AuthFailure('That email address is not valid.'),
+      'too-many-requests' =>
+        const AuthFailure('Too many attempts. Try again later.'),
+      'network-request-failed' =>
+        const AuthFailure('No connection. Check your internet.'),
+      'operation-not-allowed' =>
+        const AuthFailure('Email sign-in is not enabled yet.'),
+      _ => const AuthFailure(),
+    };
   }
 
   @override

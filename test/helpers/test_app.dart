@@ -35,6 +35,8 @@ void useTallScreen(WidgetTester tester) {
 
 Future<void> signIn(WidgetTester tester) async {
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Continue with Google'));
+  final google = find.byTooltip('Continue with Google');
+  await tester.ensureVisible(google);
+  await tester.tap(google);
   await tester.pumpAndSettle();
 }

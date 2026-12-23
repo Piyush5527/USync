@@ -34,6 +34,22 @@ class DemoAuthRepository implements AuthRepository {
     return demoUser;
   }
 
+  /// Passwords are ignored and never stored.
+  @override
+  Future<AppUser> signInWithEmail(String email, String password) =>
+      signInWithGoogle();
+
+  @override
+  Future<AppUser> registerWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  }) =>
+      signInWithGoogle();
+
+  @override
+  Future<void> sendPasswordReset(String email) async {}
+
   @override
   Future<void> signOut() async {
     _user = null;

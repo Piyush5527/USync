@@ -13,6 +13,17 @@ class AppUser {
   final String displayName;
   final String email;
   final String? photoUrl;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppUser &&
+      other.uid == uid &&
+      other.displayName == displayName &&
+      other.email == email &&
+      other.photoUrl == photoUrl;
+
+  @override
+  int get hashCode => Object.hash(uid, displayName, email, photoUrl);
 }
 
 abstract interface class AuthRepository {
@@ -25,6 +36,16 @@ abstract interface class AuthRepository {
   Stream<AppUser?> authStateChanges();
 
   Future<AppUser> signInWithGoogle();
+
+  Future<AppUser> signInWithEmail(String email, String password);
+
+  Future<AppUser> registerWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  });
+
+  Future<void> sendPasswordReset(String email);
 
   Future<void> signOut();
 }
