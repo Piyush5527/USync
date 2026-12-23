@@ -29,12 +29,16 @@ class RoomsScreen extends ConsumerWidget {
                       message: 'Create a room for you and the people close to '
                           'you, or join one with an invitation code.',
                     )
-                  : ListView.separated(
+                  : ListView(
                       padding: const EdgeInsets.all(AppSpacing.md),
-                      itemCount: rooms.length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(height: AppSpacing.sm),
-                      itemBuilder: (context, i) => _RoomCard(room: rooms[i]),
+                      children: [
+                        ListGroup(
+                          indent: 56,
+                          children: [
+                            for (final room in rooms) _RoomCard(room: room),
+                          ],
+                        ),
+                      ],
                     ),
             ),
           ),
@@ -82,25 +86,28 @@ class _RoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
+    return InkWell(
       onTap: () => context.push('/rooms/${room.roomId}'),
-      child: Row(
-        children: [
-          Icon(Icons.groups_outlined,
-              color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              room.name,
-              style: Theme.of(context).textTheme.titleMedium,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            Icon(Icons.groups_outlined,
+                color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Text(
+                room.name,
+                style: Theme.of(context).textTheme.titleMedium,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-          if (room.role == RoomRole.host)
-            const AppBadge(label: 'Host', icon: Icons.star_outline),
-          const Icon(Icons.chevron_right),
-        ],
+            if (room.role == RoomRole.host)
+              const AppBadge(label: 'Host', icon: Icons.star_outline),
+            const Icon(Icons.chevron_right),
+          ],
+        ),
       ),
     );
   }

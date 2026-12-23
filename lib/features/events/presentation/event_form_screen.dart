@@ -9,7 +9,6 @@ import '../../../shared/widgets/widgets.dart';
 import '../domain/event.dart';
 import '../domain/event_validator.dart';
 import 'event_labels.dart';
-import 'widgets/priority_tile.dart';
 import 'events_providers.dart';
 import '../../reminders/presentation/reminder_permission_prompt.dart';
 
@@ -202,18 +201,13 @@ class _EventFormState extends ConsumerState<_EventForm> {
   }
 
   Widget _section(String title, List<Widget> children) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeader(title),
             const SizedBox(height: AppSpacing.sm),
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
-              ),
-            ),
+            ...children,
           ],
         ),
       );
@@ -223,20 +217,20 @@ class _EventFormState extends ConsumerState<_EventForm> {
     final editor = ref.watch(eventEditorProvider);
     final isOccasion = _category == EventCategory.occasion;
     final theme = Theme.of(context);
+    final noun = _category.label.toLowerCase();
 
     return Scaffold(
       appBar: AppBar(
         leading: const CloseButton(),
-        title: Text(_isEdit
-            ? 'Edit ${_category.label.toLowerCase()}'
-            : 'New ${_category.label.toLowerCase()}'),
+        titleTextStyle: theme.textTheme.titleLarge,
+        title: Text(_isEdit ? 'Edit $noun' : 'Create $noun'),
       ),
       // Always reachable, however long the form is.
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: AppButton(
-            label: 'Save',
+            label: _isEdit ? 'Save changes' : 'Create $noun',
             isLoading: editor.isLoading,
             onPressed: _submit,
           ),
@@ -322,14 +316,16 @@ class _EventFormState extends ConsumerState<_EventForm> {
             if (!isOccasion) ...[
               const SectionHeader('Priority'),
               const SizedBox(height: AppSpacing.sm),
-              for (final p in EventPriority.values) ...[
-                PriorityTile(
-                  priority: p,
-                  selected: p == _priority,
-                  onTap: () => setState(() => _priority = p),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
+              PriorityPicker<EventPriority>(
+                options: [
+                  for (final p in EventPriority.values)
+                    (value: p, level: p.index + 1, label: p.label),
+                ],
+                value: _priority,
+                onChanged: (p) => setState(() => _priority = p),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              InfoBanner(message: _priority.behavior),
             ],
             if (editor.hasError) ...[
               const SizedBox(height: AppSpacing.md),

@@ -35,7 +35,7 @@ class EventsScreen extends StatelessWidget {
               showEventFormDialog(context, category: category);
             },
             icon: const Icon(Icons.add),
-            label: const Text('Add'),
+            label: const Text('Create'),
           ),
         ),
       ),
@@ -68,7 +68,7 @@ class _OccasionsTab extends ConsumerWidget {
             title: 'No occasions yet',
             message:
                 'Add birthdays, anniversaries and other dates that repeat every year.',
-            actionLabel: 'Add occasion',
+            actionLabel: 'Create occasion',
             onAction: () =>
                 showEventFormDialog(context, category: EventCategory.occasion),
           );
@@ -82,39 +82,47 @@ class _OccasionsTab extends ConsumerWidget {
   }
 }
 
-/// Soonest first, under "Today", "Tomorrow", "This week" and "Later".
+/// Soonest first, under "This week" and then by month.
 List<Widget> _sections(
   BuildContext context,
   List<ScheduledEvent> items,
   CalendarDate today,
 ) {
-  final widgets = <Widget>[];
-  String? current;
+  final groups = <String, List<ScheduledEvent>>{};
   for (final item in items) {
-    final title = switch (today.daysUntil(item.occurrence.date)) {
-      0 => 'Today',
-      1 => 'Tomorrow',
-      <= 7 => 'This week',
-      _ => 'Later',
-    };
-    if (title != current) {
-      current = title;
-      widgets.addAll([
-        SectionHeader(title),
-        const SizedBox(height: AppSpacing.sm),
-      ]);
-    }
-    widgets.addAll([
-      EventCard(
-        event: item.event,
-        occurrence: item.occurrence,
-        onTap: () => _openDetails(context, item.event),
-      ),
-      const SizedBox(height: AppSpacing.sm),
-    ]);
+    final date = item.occurrence.date;
+    final month = DateTime(date.year, date.month);
+    final title = today.daysUntil(date) <= 7
+        ? 'This week'
+        : date.year == today.year
+            ? _monthNames[date.month - 1]
+            : MaterialLocalizations.of(context).formatMonthYear(month);
+    (groups[title] ??= []).add(item);
   }
-  return widgets;
+  return [
+    for (final group in groups.entries) ...[
+      SectionHeader(group.key),
+      const SizedBox(height: AppSpacing.sm),
+      ListGroup(
+        indent: 76,
+        children: [
+          for (final item in group.value)
+            EventCard(
+              event: item.event,
+              occurrence: item.occurrence,
+              onTap: () => _openDetails(context, item.event),
+            ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.lg),
+    ],
+  ];
 }
+
+const _monthNames = [
+  'January', 'February', 'March', 'April', 'May', 'June', //
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
 
 class _TasksTab extends ConsumerWidget {
   const _TasksTab();
@@ -131,7 +139,7 @@ class _TasksTab extends ConsumerWidget {
             icon: Icons.event_available_outlined,
             title: 'Nothing scheduled',
             message: 'Add an event or task with a date, a time and a priority.',
-            actionLabel: 'Add event',
+            actionLabel: 'Create event',
             onAction: () =>
                 showEventFormDialog(context, category: EventCategory.event),
           );
@@ -147,13 +155,16 @@ class _TasksTab extends ConsumerWidget {
             if (schedule.past.isNotEmpty) ...[
               const SectionHeader('Past'),
               const SizedBox(height: AppSpacing.sm),
-              for (final event in schedule.past) ...[
-                EventCard(
-                  event: event,
-                  onTap: () => _openDetails(context, event),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
+              ListGroup(
+                indent: 76,
+                children: [
+                  for (final event in schedule.past)
+                    EventCard(
+                      event: event,
+                      onTap: () => _openDetails(context, event),
+                    ),
+                ],
+              ),
             ],
           ],
         );

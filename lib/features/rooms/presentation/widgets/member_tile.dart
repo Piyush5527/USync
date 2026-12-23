@@ -23,7 +23,7 @@ class MemberTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = member.displayName.isEmpty ? 'Member' : member.displayName;
-    return AppCard(
+    return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,

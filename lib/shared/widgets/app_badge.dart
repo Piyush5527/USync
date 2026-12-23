@@ -19,14 +19,14 @@ class AppBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fg = foreground ?? scheme.onSurfaceVariant;
+    final fg = foreground ?? scheme.onPrimaryContainer;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: background ?? scheme.surfaceContainerHighest,
+        color: background ?? scheme.primaryContainer,
         borderRadius: BorderRadius.circular(AppSpacing.md),
       ),
       child: Row(

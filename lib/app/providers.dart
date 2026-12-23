@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'theme/app_theme.dart';
+
 import '../core/logging/app_logger.dart';
 import '../core/time/clock.dart';
 import '../core/time/time_zone_service.dart';
@@ -74,6 +76,9 @@ final messageRepositoryProvider = Provider<MessageRepository>(
 );
 
 final pushServiceProvider = Provider<PushService>((ref) => NoopPushService());
+
+/// Set in `main()`; null keeps the platform font.
+final fontProvider = Provider<FontBuilder?>((ref) => null);
 
 final alarmPreferenceProvider =
     Provider<AlarmPreference>((ref) => InMemoryAlarmPreference());

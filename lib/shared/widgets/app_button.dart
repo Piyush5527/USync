@@ -29,7 +29,7 @@ class AppButton extends StatelessWidget {
           )
         : Text(label);
 
-    return switch (variant) {
+    final button = switch (variant) {
       AppButtonVariant.primary => icon == null || isLoading
           ? FilledButton(onPressed: callback, child: child)
           : FilledButton.icon(
@@ -40,5 +40,9 @@ class AppButton extends StatelessWidget {
               onPressed: callback, icon: Icon(icon), label: child),
       AppButtonVariant.text => TextButton(onPressed: callback, child: child),
     };
+    // Primary and secondary buttons fill the width they are given.
+    return variant == AppButtonVariant.text
+        ? button
+        : SizedBox(width: double.infinity, child: button);
   }
 }

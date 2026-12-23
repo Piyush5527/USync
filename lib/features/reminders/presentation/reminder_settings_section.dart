@@ -19,13 +19,14 @@ class ReminderSettingsSection extends ConsumerWidget {
       ref.invalidate(reminderPermissionsProvider);
     }
 
-    Widget row(String label, bool allowed, Future<void> Function() ask) =>
+    Widget row(String title, String reason, bool allowed,
+            Future<void> Function() ask) =>
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(label),
-          subtitle: Text(allowed ? 'Allowed' : 'Not allowed'),
+          title: Text(title),
+          subtitle: Text(reason),
           trailing: allowed
-              ? const Icon(Icons.check_circle_outline)
+              ? const AppBadge(label: 'Allowed', icon: Icons.check)
               : TextButton(
                   onPressed: () => request(ask),
                   child: const Text('Allow'),
@@ -38,12 +39,12 @@ class ReminderSettingsSection extends ConsumerWidget {
         if (permissions != null)
           Column(
             children: [
-              row('Notifications', permissions.notifications,
-                  scheduler.requestNotifications),
-              row('Exact timing', permissions.exactAlarms,
-                  scheduler.requestExactAlarms),
-              row('Full-screen access', permissions.fullScreen,
-                  scheduler.requestFullScreen),
+              row('Notifications', 'Lets USync remind you.',
+                  permissions.notifications, scheduler.requestNotifications),
+              row('On-time reminders', 'Without it reminders can be late.',
+                  permissions.exactAlarms, scheduler.requestExactAlarms),
+              row('Full-screen alarms', 'Shows Very high on a locked phone.',
+                  permissions.fullScreen, scheduler.requestFullScreen),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Very High alarms'),

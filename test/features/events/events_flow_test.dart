@@ -8,27 +8,26 @@ Future<void> enterTitle(WidgetTester tester, String text) async {
 }
 
 Future<void> save(WidgetTester tester) async {
-  await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+  await tester.tap(find.byType(FilledButton).last);
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('creating an occasion lists it with a yearly badge',
-      (tester) async {
+  testWidgets('creating an occasion lists it with a date tile', (tester) async {
     useTallScreen(tester);
     await tester.pumpWidget(buildTestApp());
     await signIn(tester);
 
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
-    expect(find.text('New occasion'), findsOneWidget);
+    expect(find.text('Create occasion'), findsWidgets);
 
     await enterTitle(tester, 'Mom birthday');
     await save(tester);
 
     expect(find.text('Mom birthday'), findsOneWidget);
-    expect(find.text('Every year'), findsOneWidget);
-    expect(find.textContaining('Today'), findsOneWidget);
+    expect(find.text('Occasion, all day'), findsOneWidget);
+    expect(find.text('This week'), findsOneWidget);
     expect(find.text('No occasions yet'), findsNothing);
   });
 
@@ -38,12 +37,12 @@ void main() {
     await tester.pumpWidget(buildTestApp());
     await signIn(tester);
 
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
     await save(tester);
 
     expect(find.text('Enter a title.'), findsOneWidget);
-    expect(find.text('New occasion'), findsOneWidget);
+    expect(find.text('Create occasion'), findsWidgets);
   });
 
   testWidgets('a high-priority event shows its priority label', (tester) async {
@@ -53,9 +52,9 @@ void main() {
 
     await tester.tap(find.text('Events & Tasks'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
-    expect(find.text('New event'), findsOneWidget);
+    expect(find.text('Create event'), findsWidgets);
 
     await enterTitle(tester, 'Pay rent');
     await tester.scrollUntilVisible(
@@ -73,7 +72,7 @@ void main() {
 
     expect(find.text('Pay rent'), findsOneWidget);
     expect(find.text('High'), findsOneWidget);
-    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('This week'), findsOneWidget);
   });
 
   testWidgets('event can be edited and then deleted', (tester) async {
@@ -81,7 +80,7 @@ void main() {
     await tester.pumpWidget(buildTestApp());
     await signIn(tester);
 
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
     await enterTitle(tester, 'Anniversary');
     await save(tester);

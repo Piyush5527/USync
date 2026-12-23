@@ -177,6 +177,15 @@ Implementation choices (please confirm):
 - The chat shows the latest 100 messages. No editing, deleting or unread badge yet.
 - Deploy: `firebase deploy --only firestore,functions`; the compute service account also needs **Firebase Cloud Messaging API Admin**.
 
+## Design system (owner request, 2026-12-23)
+
+The app follows the owner's "USync design system" artifact: https://claude.ai/artifact/AWNP9RZUjhkmsWkWveATjm (version 1798030550-4404). It replaces the logo-blue theme.
+
+- Applied: colour tokens for light and dark, type scale in Hanken Grotesk, spacing and radius, priority bars (`PriorityMark`), segmented `PriorityPicker`, rows on one surface (`ListGroup`), event date tiles, message bubbles, permission wording, "Create ..." button labels.
+- New dependency: `google_fonts` 8.2.1, pinned (BSD-3). 9.x is built on `material_ui` and does not fit the app theme; 6.3.0 does not compile on Flutter 3.50. The font is downloaded on first use and cached; until then the system font shows. Bundle the files if it must work offline from the first launch.
+- Differences kept on purpose: events still open in a dialog (the system says full screen); the logo and launcher icon stay blue (the system has no logo).
+- **Not built, because these are features the app does not have:** Today tab, notifications screen and bell, search, tasks with checkboxes and Done, place and "Remind me" fields, priority for occasions, room last message and unread counts.
+
 ## 5. Conventions
 
 - Layers per feature: `domain` (entities, interfaces, use cases), `data` (storage, mappers, repository implementations), `presentation` (screens, providers, widgets).

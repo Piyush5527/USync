@@ -155,7 +155,6 @@ class _RoomChatScreenState extends ConsumerState<RoomChatScreen>
     final messages = ref.watch(messagesProvider(widget.roomId));
     // Kept loaded for the names in read receipts.
     ref.watch(roomMembersProvider(widget.roomId));
-    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(title: Text(room?.name ?? 'Messages')),
@@ -190,6 +189,9 @@ class _RoomChatScreenState extends ConsumerState<RoomChatScreen>
                       return MessageBubble(
                         message: message,
                         mine: mine,
+                        // The list is reversed: i + 1 is the one before.
+                        showSender: i + 1 == items.length ||
+                            items[i + 1].senderUid != message.senderUid,
                         time: _time(message.sentAt),
                         onTap: mine ? () => _showReceipts(message) : null,
                       );
@@ -199,19 +201,25 @@ class _RoomChatScreenState extends ConsumerState<RoomChatScreen>
               ),
             ),
             Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.sm, AppSpacing.sm, AppSpacing.sm, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: PriorityPicker<bool>(
+                  options: const [
+                    (value: false, level: 1, label: 'Normal'),
+                    (value: true, level: 2, label: 'High'),
+                  ],
+                  value: _high,
+                  onChanged: (high) => setState(() => _high = high),
+                ),
+              ),
+            ),
+            Padding(
               padding: const EdgeInsets.all(AppSpacing.sm),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  IconButton(
-                    tooltip: _high
-                        ? 'Important: repeats until read'
-                        : 'Mark as important',
-                    isSelected: _high,
-                    color: _high ? scheme.error : null,
-                    icon: const Icon(Icons.priority_high),
-                    onPressed: () => setState(() => _high = !_high),
-                  ),
                   Expanded(
                     child: TextField(
                       controller: _text,
@@ -219,8 +227,8 @@ class _RoomChatScreenState extends ConsumerState<RoomChatScreen>
                       maxLines: 4,
                       maxLength: maxMessageLength,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        hintText: _high ? 'Important message' : 'Message',
+                      decoration: const InputDecoration(
+                        hintText: 'Message',
                         counterText: '',
                       ),
                     ),

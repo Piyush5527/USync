@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
         acknowledgementStoreProvider
             .overrideWithValue(PrefsAcknowledgementStore()),
         alarmPreferenceProvider.overrideWithValue(PrefsAlarmPreference(prefs)),
+        fontProvider.overrideWithValue(GoogleFonts.hankenGroteskTextTheme),
         if (firebaseReady) ...firebaseOverrides(),
       ],
       child: const UsyncApp(),
