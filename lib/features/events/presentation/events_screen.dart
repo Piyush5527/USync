@@ -7,7 +7,7 @@ import '../../../core/time/calendar_date.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../domain/event.dart';
 import '../domain/event_schedule.dart';
-import 'event_labels.dart';
+import 'event_form_screen.dart';
 import 'events_providers.dart';
 import 'widgets/event_card.dart';
 
@@ -32,7 +32,7 @@ class EventsScreen extends StatelessWidget {
               final category = DefaultTabController.of(context).index == 0
                   ? EventCategory.occasion
                   : EventCategory.event;
-              context.push('/events/new?category=${category.name}');
+              showEventFormDialog(context, category: category);
             },
             icon: const Icon(Icons.add),
             label: const Text('Add'),
@@ -69,23 +69,51 @@ class _OccasionsTab extends ConsumerWidget {
             message:
                 'Add birthdays, anniversaries and other dates that repeat every year.',
             actionLabel: 'Add occasion',
-            onAction: () => context
-                .push('/events/new?category=${EventCategory.occasion.name}'),
+            onAction: () =>
+                showEventFormDialog(context, category: EventCategory.occasion),
           );
         }
-        return ListView.separated(
+        return ListView(
           padding: _listPadding,
-          itemCount: items.length,
-          separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
-          itemBuilder: (context, i) => EventCard(
-            event: items[i].event,
-            occurrence: items[i].occurrence,
-            onTap: () => _openDetails(context, items[i].event),
-          ),
+          children: _sections(context, items, ref.watch(todayProvider)),
         );
       },
     );
   }
+}
+
+/// Soonest first, under "Today", "Tomorrow", "This week" and "Later".
+List<Widget> _sections(
+  BuildContext context,
+  List<ScheduledEvent> items,
+  CalendarDate today,
+) {
+  final widgets = <Widget>[];
+  String? current;
+  for (final item in items) {
+    final title = switch (today.daysUntil(item.occurrence.date)) {
+      0 => 'Today',
+      1 => 'Tomorrow',
+      <= 7 => 'This week',
+      _ => 'Later',
+    };
+    if (title != current) {
+      current = title;
+      widgets.addAll([
+        SectionHeader(title),
+        const SizedBox(height: AppSpacing.sm),
+      ]);
+    }
+    widgets.addAll([
+      EventCard(
+        event: item.event,
+        occurrence: item.occurrence,
+        onTap: () => _openDetails(context, item.event),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+    ]);
+  }
+  return widgets;
 }
 
 class _TasksTab extends ConsumerWidget {
@@ -104,26 +132,18 @@ class _TasksTab extends ConsumerWidget {
             title: 'Nothing scheduled',
             message: 'Add an event or task with a date, a time and a priority.',
             actionLabel: 'Add event',
-            onAction: () => context
-                .push('/events/new?category=${EventCategory.event.name}'),
+            onAction: () =>
+                showEventFormDialog(context, category: EventCategory.event),
           );
         }
         return ListView(
           padding: _listPadding,
           children: [
-            for (final group in schedule.upcoming) ...[
-              SectionHeader(relativeDayHeader(context, group, today)),
-              const SizedBox(height: AppSpacing.sm),
-              for (final item in group.items) ...[
-                EventCard(
-                  event: item.event,
-                  occurrence: item.occurrence,
-                  onTap: () => _openDetails(context, item.event),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              const SizedBox(height: AppSpacing.sm),
-            ],
+            ..._sections(
+              context,
+              [for (final group in schedule.upcoming) ...group.items],
+              today,
+            ),
             if (schedule.past.isNotEmpty) ...[
               const SectionHeader('Past'),
               const SizedBox(height: AppSpacing.sm),
@@ -140,14 +160,4 @@ class _TasksTab extends ConsumerWidget {
       },
     );
   }
-}
-
-String relativeDayHeader(
-    BuildContext context, DayGroup group, CalendarDate today) {
-  final days = today.daysUntil(group.date);
-  return switch (days) {
-    0 => 'Today',
-    1 => 'Tomorrow',
-    _ => formatDate(context, group.date, full: true),
-  };
 }

@@ -30,7 +30,7 @@ void main() {
     await tester.tap(find.text('Create room'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Room name'), 'Home');
-    await tester.tap(find.widgetWithText(FilledButton, 'Create room'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pumpAndSettle();
 
     expect(find.text('Home'), findsWidgets);
@@ -47,7 +47,7 @@ void main() {
 
     await tester.tap(find.text('Create room'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Create room'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pumpAndSettle();
 
     expect(find.text('Enter a room name.'), findsOneWidget);

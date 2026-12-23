@@ -4,14 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/welcome_screen.dart';
-import '../features/events/domain/event.dart';
 import '../features/events/presentation/event_details_screen.dart';
-import '../features/events/presentation/event_form_screen.dart';
 import '../features/events/presentation/events_screen.dart';
-import '../features/rooms/presentation/create_room_screen.dart';
-import '../features/rooms/presentation/join_room_screen.dart';
 import '../features/rooms/presentation/room_details_screen.dart';
 import '../features/rooms/presentation/rooms_screen.dart';
+import '../features/reminders/presentation/alarm_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../shared/widgets/widgets.dart';
 import 'main_shell.dart';
@@ -21,10 +18,7 @@ abstract final class AppRoutes {
   static const welcome = '/welcome';
   static const events = '/events';
   static const settings = '/settings';
-  static const newEvent = '/events/new';
   static const rooms = '/rooms';
-  static const newRoom = '/rooms/new';
-  static const joinRoom = '/rooms/join';
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -55,6 +49,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: redirect,
     routes: [
+      GoRoute(
+        path: '/alarm/:key',
+        parentNavigatorKey: rootKey,
+        builder: (_, state) =>
+            AlarmScreen(reminderKey: state.pathParameters['key']!),
+      ),
       GoRoute(
         path: AppRoutes.splash,
         builder: (_, __) => const Scaffold(body: LoadingView()),
@@ -87,24 +87,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
-        path: AppRoutes.newEvent,
-        parentNavigatorKey: rootKey,
-        builder: (_, state) => EventFormScreen(
-          initialCategory: EventCategory.values
-              .asNameMap()[state.uri.queryParameters['category']],
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.newRoom,
-        parentNavigatorKey: rootKey,
-        builder: (_, __) => const CreateRoomScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.joinRoom,
-        parentNavigatorKey: rootKey,
-        builder: (_, __) => const JoinRoomScreen(),
-      ),
-      GoRoute(
         path: '${AppRoutes.rooms}/:id',
         parentNavigatorKey: rootKey,
         builder: (_, state) =>
@@ -115,14 +97,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootKey,
         builder: (_, state) =>
             EventDetailsScreen(eventId: state.pathParameters['id']!),
-        routes: [
-          GoRoute(
-            path: 'edit',
-            parentNavigatorKey: rootKey,
-            builder: (_, state) =>
-                EventFormScreen(eventId: state.pathParameters['id']),
-          ),
-        ],
       ),
     ],
   );

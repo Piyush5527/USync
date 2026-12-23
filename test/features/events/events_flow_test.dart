@@ -58,6 +58,14 @@ void main() {
     expect(find.text('New event'), findsOneWidget);
 
     await enterTitle(tester, 'Pay rent');
+    await tester.scrollUntilVisible(
+      find.text('High'),
+      200,
+      scrollable: find
+          .descendant(
+              of: find.byType(Dialog), matching: find.byType(Scrollable))
+          .first,
+    );
     await tester.tap(find.text('High'));
     await tester.pumpAndSettle();
     expect(find.textContaining('every 2 minutes'), findsOneWidget);

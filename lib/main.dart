@@ -10,6 +10,7 @@ import 'core/logging/app_logger.dart';
 import 'core/time/time_zone_service.dart';
 import 'features/reminders/data/local_notification_scheduler.dart';
 import 'features/reminders/data/prefs_acknowledgement_store.dart';
+import 'features/reminders/data/prefs_alarm_preference.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +28,7 @@ Future<void> main() async {
         reminderSchedulerProvider.overrideWithValue(reminders),
         acknowledgementStoreProvider
             .overrideWithValue(PrefsAcknowledgementStore()),
+        alarmPreferenceProvider.overrideWithValue(PrefsAlarmPreference(prefs)),
         if (firebaseReady) ...firebaseOverrides(),
       ],
       child: const UsyncApp(),

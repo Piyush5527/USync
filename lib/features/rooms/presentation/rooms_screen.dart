@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../domain/room.dart';
+import 'create_room_dialog.dart';
+import 'join_room_dialog.dart';
 import 'rooms_providers.dart';
 
 class RoomsScreen extends ConsumerWidget {
@@ -46,14 +48,16 @@ class RoomsScreen extends ConsumerWidget {
                     child: AppButton(
                       label: 'Join with code',
                       variant: AppButtonVariant.secondary,
-                      onPressed: () => context.push('/rooms/join'),
+                      onPressed: () =>
+                          _open(context, showJoinRoomDialog(context)),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: AppButton(
                       label: 'Create room',
-                      onPressed: () => context.push('/rooms/new'),
+                      onPressed: () =>
+                          _open(context, showCreateRoomDialog(context)),
                     ),
                   ),
                 ],
@@ -64,6 +68,11 @@ class RoomsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+Future<void> _open(BuildContext context, Future<String?> dialog) async {
+  final id = await dialog;
+  if (id != null && context.mounted) context.push('/rooms/$id');
 }
 
 class _RoomCard extends StatelessWidget {

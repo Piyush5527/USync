@@ -35,18 +35,24 @@ class ReminderSettingsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Reminders'),
-        const SizedBox(height: AppSpacing.sm),
         if (permissions != null)
-          AppCard(
-            child: Column(
-              children: [
-                row('Notifications', permissions.notifications,
-                    scheduler.requestNotifications),
-                row('Exact timing', permissions.exactAlarms,
-                    scheduler.requestExactAlarms),
-              ],
-            ),
+          Column(
+            children: [
+              row('Notifications', permissions.notifications,
+                  scheduler.requestNotifications),
+              row('Exact timing', permissions.exactAlarms,
+                  scheduler.requestExactAlarms),
+              row('Full-screen access', permissions.fullScreen,
+                  scheduler.requestFullScreen),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Very High alarms'),
+                subtitle: const Text('When off, Very High reminds like High.'),
+                value: ref.watch(fullScreenAlarmsProvider),
+                onChanged: (on) =>
+                    ref.read(fullScreenAlarmsProvider.notifier).set(on),
+              ),
+            ],
           ),
         const SizedBox(height: AppSpacing.sm),
         const InfoBanner(

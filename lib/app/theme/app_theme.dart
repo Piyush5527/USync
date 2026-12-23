@@ -9,8 +9,16 @@ abstract final class AppTheme {
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
-    final scheme =
-        ColorScheme.fromSeed(seedColor: AppColors.seed, brightness: brightness);
+    var scheme = ColorScheme.fromSeed(
+      seedColor: AppColors.brand,
+      brightness: brightness,
+      // Stays close to the logo colour instead of muting it.
+      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    );
+    if (brightness == Brightness.light) {
+      scheme =
+          scheme.copyWith(primary: AppColors.brand, onPrimary: Colors.white);
+    }
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppSpacing.radius),
     );

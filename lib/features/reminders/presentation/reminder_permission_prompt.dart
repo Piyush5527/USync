@@ -29,14 +29,29 @@ Future<void> ensureReminderPermissions(
     if (!permissions.notifications) return;
   }
 
-  if (repeatsFor(priority) && !permissions.exactAlarms && context.mounted) {
+  final urgent = repeatsFor(priority) || priority == EventPriority.veryHigh;
+  if (urgent && !permissions.exactAlarms && context.mounted) {
     final allow = await showConfirmDialog(
       context,
       title: 'Allow exact timing?',
-      message: 'To repeat every 2 minutes, USync needs "Alarms & reminders" '
+      message: 'To remind you on time, USync needs "Alarms & reminders" '
           'access. Without it reminders can arrive late.',
       confirmLabel: 'Open settings',
     );
     if (allow) await scheduler.requestExactAlarms();
+  }
+
+  if (priority == EventPriority.veryHigh &&
+      !permissions.fullScreen &&
+      context.mounted) {
+    final allow = await showConfirmDialog(
+      context,
+      title: 'Allow full-screen alarms?',
+      message: 'This lets a Very High reminder fill a locked screen. Without '
+          'it you only get a notification. Silent mode and Do Not Disturb '
+          'can still mute it.',
+      confirmLabel: 'Open settings',
+    );
+    if (allow) await scheduler.requestFullScreen();
   }
 }

@@ -15,6 +15,7 @@ List<Reminder> planReminders(
   DateTime now,
   TimeZoneService zones, {
   Set<String> acknowledged = const {},
+  bool fullScreenAlarms = true,
 }) {
   final nowUtc = now.toUtc();
   final reminders = <Reminder>[];
@@ -25,9 +26,10 @@ List<Reminder> planReminders(
     final key = reminderKey(event.id, start);
     if (acknowledged.contains(key)) continue;
 
-    final attempts = repeatsFor(event.priority) ? attemptsWhenRepeating : 1;
-    for (var i = 0; i < attempts; i++) {
-      final fireAt = start.add(repeatEvery * i);
+    final steps = _stepsFor(event.priority, fullScreenAlarms);
+    for (var i = 0; i < steps.length; i++) {
+      final (kind, delay) = steps[i];
+      final fireAt = start.add(delay);
       if (!fireAt.isAfter(nowUtc)) continue;
       reminders.add(Reminder(
         key: key,
@@ -35,12 +37,32 @@ List<Reminder> planReminders(
         attempt: i,
         fireAt: fireAt,
         title: event.title,
-        priority: event.priority,
+        kind: kind,
       ));
     }
   }
   reminders.sort((a, b) => a.fireAt.compareTo(b.fireAt));
   return reminders.take(maxScheduledReminders).toList();
+}
+
+/// With full-screen alarms turned off, Very High reminds like High.
+List<(ReminderKind, Duration)> _stepsFor(
+  EventPriority? priority,
+  bool fullScreenAlarms,
+) {
+  if (priority == EventPriority.veryHigh && fullScreenAlarms) {
+    return const [
+      (ReminderKind.alarm, Duration.zero),
+      (ReminderKind.missed, alarmRingsFor),
+    ];
+  }
+  if (priority == null || priority == EventPriority.normal) {
+    return const [(ReminderKind.single, Duration.zero)];
+  }
+  return [
+    for (var i = 0; i < attemptsWhenRepeating; i++)
+      (ReminderKind.repeat, repeatEvery * i),
+  ];
 }
 
 /// First reminder time of the current or next occurrence. An occurrence stays

@@ -28,8 +28,7 @@ class WelcomeScreen extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.favorite_outline,
-                      size: 64, color: theme.colorScheme.primary),
+                  const Center(child: AppLogo()),
                   const SizedBox(height: AppSpacing.md),
                   Text('USync',
                       style: theme.textTheme.displaySmall,

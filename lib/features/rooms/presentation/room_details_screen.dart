@@ -138,9 +138,7 @@ class _RoomBody extends ConsumerWidget {
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: invite.token));
               if (dialogContext.mounted) {
-                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  const SnackBar(content: Text('Code copied')),
-                );
+                AppToast.of(dialogContext).show('Code copied');
               }
             },
             child: const Text('Copy'),
@@ -165,15 +163,14 @@ class _RoomBody extends ConsumerWidget {
     if (!confirmed || !context.mounted) return;
 
     final router = GoRouter.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final toast = AppToast.of(context);
     final done = await ref
         .read(roomCommandsProvider.notifier)
         .runVoid((actions) => actions.leaveRoom(room.id));
     if (!context.mounted) return;
     if (done) {
       router.go('/rooms');
-      messenger
-          .showSnackBar(const SnackBar(content: Text('You left the room')));
+      toast.show('You left the room');
     } else {
       _showFailure(context, ref);
     }

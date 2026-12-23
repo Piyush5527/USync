@@ -8,6 +8,7 @@ import '../../../core/errors/failure.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../domain/event.dart';
 import '../../reminders/domain/reminder_planner.dart';
+import 'event_form_screen.dart';
 import 'event_labels.dart';
 import 'events_providers.dart';
 import 'widgets/priority_badge.dart';
@@ -29,7 +30,7 @@ class EventDetailsScreen extends ConsumerWidget {
             IconButton(
               tooltip: 'Edit',
               icon: const Icon(Icons.edit_outlined),
-              onPressed: () => context.push('/events/$eventId/edit'),
+              onPressed: () => showEventFormDialog(context, eventId: eventId),
             ),
             IconButton(
               tooltip: 'Delete',
@@ -63,19 +64,16 @@ class EventDetailsScreen extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final messenger = ScaffoldMessenger.of(context);
+    final toast = AppToast.of(context);
     final router = GoRouter.of(context);
     final deleted =
         await ref.read(eventEditorProvider.notifier).delete(event.id);
     if (deleted) {
       router.pop();
-      messenger.showSnackBar(const SnackBar(content: Text('Event deleted')));
+      toast.show('Event deleted');
     } else {
       final error = ref.read(eventEditorProvider).error;
-      messenger.showSnackBar(SnackBar(
-        content:
-            Text(error == null ? 'Could not delete.' : failureMessage(error)),
-      ));
+      toast.show(error == null ? 'Could not delete.' : failureMessage(error));
     }
   }
 }
@@ -130,11 +128,10 @@ class _Details extends ConsumerWidget {
             label: 'Done, stop reminding',
             icon: Icons.check,
             onPressed: () async {
-              final messenger = ScaffoldMessenger.of(context);
+              final toast = AppToast.of(context);
               await ref.read(acknowledgementStoreProvider).add(ringing);
               await ref.read(reminderSchedulerProvider).cancel(ringing);
-              messenger.showSnackBar(
-                  const SnackBar(content: Text('Reminder stopped')));
+              toast.show('Reminder stopped');
             },
           ),
           const SizedBox(height: AppSpacing.md),

@@ -62,6 +62,9 @@ final reminderSchedulerProvider =
 final acknowledgementStoreProvider =
     Provider<AcknowledgementStore>((ref) => InMemoryAcknowledgementStore());
 
+final alarmPreferenceProvider =
+    Provider<AlarmPreference>((ref) => InMemoryAlarmPreference());
+
 final eventLocalDataSourceProvider = Provider<EventLocalDataSource>(
   (ref) =>
       SharedPrefsEventLocalDataSource(ref.watch(sharedPreferencesProvider)),

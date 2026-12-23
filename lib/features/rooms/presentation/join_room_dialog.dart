@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/errors/failure.dart';
@@ -8,14 +7,18 @@ import '../../../shared/widgets/widgets.dart';
 import '../domain/room.dart';
 import 'rooms_providers.dart';
 
-class JoinRoomScreen extends ConsumerStatefulWidget {
-  const JoinRoomScreen({super.key});
+/// Returns the id of the room to open, or null if closed.
+Future<String?> showJoinRoomDialog(BuildContext context) => showDialog<String>(
+    context: context, builder: (_) => const _JoinRoomDialog());
+
+class _JoinRoomDialog extends ConsumerStatefulWidget {
+  const _JoinRoomDialog();
 
   @override
-  ConsumerState<JoinRoomScreen> createState() => _JoinRoomScreenState();
+  ConsumerState<_JoinRoomDialog> createState() => _JoinRoomDialogState();
 }
 
-class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
+class _JoinRoomDialogState extends ConsumerState<_JoinRoomDialog> {
   final _token = TextEditingController();
   InvitePreview? _preview;
   String? _tokenError;
@@ -43,7 +46,7 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
     final id = await ref
         .read(roomCommandsProvider.notifier)
         .run((actions) => actions.joinRoom(_token.text.trim()));
-    if (id != null && mounted) context.pushReplacement('/rooms/$id');
+    if (id != null && mounted) Navigator.of(context).pop(id);
   }
 
   @override
@@ -51,11 +54,14 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
     final command = ref.watch(roomCommandsProvider);
     final preview = _preview;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Join a room')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Join a room'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
               controller: _token,
@@ -90,8 +96,7 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
               if (preview.alreadyMember)
                 AppButton(
                   label: 'Open room',
-                  onPressed: () =>
-                      context.pushReplacement('/rooms/${preview.roomId}'),
+                  onPressed: () => Navigator.of(context).pop(preview.roomId),
                 )
               else if (preview.isFull)
                 const InfoBanner(
@@ -105,6 +110,11 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
                   onPressed: _join,
                 ),
             ],
+            AppButton(
+              label: 'Cancel',
+              variant: AppButtonVariant.text,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
           ],
         ),
       ),

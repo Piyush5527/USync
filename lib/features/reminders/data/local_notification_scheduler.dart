@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -31,7 +33,15 @@ Future<void> _cancelKey(
   }
 }
 
-String _eventIdOf(String key) => key.substring(0, key.lastIndexOf('@'));
+const _alarmPrefix = 'alarm:';
+const _alarmChannel = MethodChannel('usync/alarm');
+
+/// Android's FLAG_INSISTENT: repeat the sound until cancelled.
+const _insistent = 4;
+
+ReminderTap _tapFrom(String payload) => payload.startsWith(_alarmPrefix)
+    ? ReminderTap(payload.substring(_alarmPrefix.length), isAlarm: true)
+    : ReminderTap(payload);
 
 class LocalNotificationScheduler implements ReminderScheduler {
   LocalNotificationScheduler._(this._plugin);
@@ -41,11 +51,11 @@ class LocalNotificationScheduler implements ReminderScheduler {
         LocalNotificationScheduler._(FlutterLocalNotificationsPlugin());
     await scheduler._plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_stat_usync'),
       ),
       onDidReceiveNotificationResponse: (response) {
-        final key = response.payload;
-        if (key != null) scheduler._opened.add(_eventIdOf(key));
+        final payload = response.payload;
+        if (payload != null) scheduler._taps.add(_tapFrom(payload));
       },
       onDidReceiveBackgroundNotificationResponse: onReminderActionInBackground,
     );
@@ -53,27 +63,36 @@ class LocalNotificationScheduler implements ReminderScheduler {
   }
 
   final FlutterLocalNotificationsPlugin _plugin;
-  final _opened = StreamController<String>.broadcast();
+  final _taps = StreamController<ReminderTap>.broadcast();
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
 
   @override
-  Stream<String> get openedEvents => _opened.stream;
+  Stream<ReminderTap> get taps => _taps.stream;
 
   @override
-  Future<String?> launchEventId() async {
+  Future<ReminderTap?> launchTap() async {
     final details = await _plugin.getNotificationAppLaunchDetails();
     if (details?.didNotificationLaunchApp != true) return null;
-    final key = details?.notificationResponse?.payload;
-    return key == null ? null : _eventIdOf(key);
+    final payload = details?.notificationResponse?.payload;
+    return payload == null ? null : _tapFrom(payload);
   }
+
+  @override
+  Future<void> endAlarm() => _alarmChannel.invokeMethod('endAlarm');
+
+  @override
+  Future<void> requestFullScreen() async =>
+      _android?.requestFullScreenIntentPermission();
 
   @override
   Future<ReminderPermissions> permissions() async => ReminderPermissions(
         notifications: await _android?.areNotificationsEnabled() ?? false,
         exactAlarms: await _android?.canScheduleExactNotifications() ?? false,
+        fullScreen:
+            await _alarmChannel.invokeMethod<bool>('canUseFullScreen') ?? false,
       );
 
   @override
@@ -99,37 +118,72 @@ class LocalNotificationScheduler implements ReminderScheduler {
   }
 
   Future<void> _schedule(Reminder reminder, bool exact) {
-    final repeats = reminder.repeats;
-    final lastAttempt = reminder.attempt == attemptsWhenRepeating - 1;
+    final alarm = reminder.kind == ReminderKind.alarm;
     return _plugin.zonedSchedule(
       id: reminder.id,
       title: reminder.title,
-      body: repeats ? 'Press Done to stop reminding.' : 'Reminder',
-      payload: reminder.key,
+      body: switch (reminder.kind) {
+        ReminderKind.single => 'Reminder',
+        ReminderKind.repeat => 'Press Done to stop reminding.',
+        ReminderKind.alarm => 'Open to dismiss.',
+        ReminderKind.missed => 'Missed reminder',
+      },
+      payload: alarm ? '$_alarmPrefix${reminder.key}' : reminder.key,
       scheduledDate: tz.TZDateTime.from(reminder.fireAt, tz.UTC),
       // Idle devices throttle other exact alarms to about one per 9 minutes.
       androidScheduleMode: !exact
           ? AndroidScheduleMode.inexactAllowWhileIdle
-          : repeats
-              ? AndroidScheduleMode.alarmClock
-              : AndroidScheduleMode.exactAllowWhileIdle,
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          repeats ? 'reminders_high' : 'reminders_normal',
-          repeats ? 'High priority reminders' : 'Reminders',
-          importance: repeats ? Importance.max : Importance.high,
-          priority: repeats ? Priority.max : Priority.high,
+          : reminder.kind == ReminderKind.single
+              ? AndroidScheduleMode.exactAllowWhileIdle
+              : AndroidScheduleMode.alarmClock,
+      notificationDetails:
+          NotificationDetails(android: _androidDetails(reminder)),
+    );
+  }
+
+  AndroidNotificationDetails _androidDetails(Reminder reminder) {
+    switch (reminder.kind) {
+      case ReminderKind.single:
+      case ReminderKind.missed:
+        return const AndroidNotificationDetails(
+          'reminders_normal',
+          'Reminders',
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.reminder,
+          visibility: NotificationVisibility.private,
+        );
+      case ReminderKind.repeat:
+        final last = reminder.attempt == attemptsWhenRepeating - 1;
+        return AndroidNotificationDetails(
+          'reminders_high',
+          'High priority reminders',
+          importance: Importance.max,
+          priority: Priority.max,
           category: AndroidNotificationCategory.reminder,
           visibility: NotificationVisibility.private,
           // Cleared when the next repeat arrives, so they do not pile up.
-          timeoutAfter:
-              repeats && !lastAttempt ? repeatEvery.inMilliseconds : null,
-          actions: repeats
-              ? const [AndroidNotificationAction(_doneAction, 'Done')]
-              : null,
-        ),
-      ),
-    );
+          timeoutAfter: last ? null : repeatEvery.inMilliseconds,
+          actions: const [AndroidNotificationAction(_doneAction, 'Done')],
+        );
+      case ReminderKind.alarm:
+        return AndroidNotificationDetails(
+          'reminders_alarm',
+          'Very high priority alarms',
+          importance: Importance.max,
+          priority: Priority.max,
+          category: AndroidNotificationCategory.alarm,
+          visibility: NotificationVisibility.private,
+          fullScreenIntent: true,
+          ongoing: true,
+          autoCancel: false,
+          sound: const UriAndroidNotificationSound(
+              'content://settings/system/alarm_alert'),
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+          additionalFlags: Int32List.fromList([_insistent]),
+          timeoutAfter: alarmRingsFor.inMilliseconds,
+        );
+    }
   }
 
   @override

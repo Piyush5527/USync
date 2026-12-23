@@ -44,19 +44,16 @@ class _EmailSignInFormState extends ConsumerState<EmailSignInForm> {
   }
 
   Future<void> _resetPassword() async {
-    final messenger = ScaffoldMessenger.of(context);
+    final toast = AppToast.of(context);
     if (_checkEmail(_email.text) != null) {
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Enter your email first, then tap again.')));
+      toast.show('Enter your email first, then tap again.');
       return;
     }
     final sent = await ref
         .read(signInControllerProvider.notifier)
         .resetPassword(_email.text.trim());
     if (sent) {
-      messenger.showSnackBar(const SnackBar(
-          content: Text(
-              'If that email has an account, a reset link is on its way.')));
+      toast.show('If that email has an account, a reset link is on its way.');
     }
   }
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/errors/failure.dart';
@@ -8,14 +7,19 @@ import '../../../shared/widgets/widgets.dart';
 import '../domain/room_name.dart';
 import 'rooms_providers.dart';
 
-class CreateRoomScreen extends ConsumerStatefulWidget {
-  const CreateRoomScreen({super.key});
+/// Returns the new room's id, or null if closed.
+Future<String?> showCreateRoomDialog(BuildContext context) =>
+    showDialog<String>(
+        context: context, builder: (_) => const _CreateRoomDialog());
+
+class _CreateRoomDialog extends ConsumerStatefulWidget {
+  const _CreateRoomDialog();
 
   @override
-  ConsumerState<CreateRoomScreen> createState() => _CreateRoomScreenState();
+  ConsumerState<_CreateRoomDialog> createState() => _CreateRoomDialogState();
 }
 
-class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
+class _CreateRoomDialogState extends ConsumerState<_CreateRoomDialog> {
   final _name = TextEditingController();
   String? _nameError;
 
@@ -38,21 +42,26 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
     final id = await ref
         .read(roomCommandsProvider.notifier)
         .run((actions) => actions.createRoom(_name.text.trim()));
-    if (id != null && mounted) context.pushReplacement('/rooms/$id');
+    if (id != null && mounted) Navigator.of(context).pop(id);
   }
 
   @override
   Widget build(BuildContext context) {
     final command = ref.watch(roomCommandsProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Create room')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Create room'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
               controller: _name,
+              autofocus: true,
               textCapitalization: TextCapitalization.words,
+              onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
                 labelText: 'Room name',
                 errorText: _nameError,
@@ -70,11 +79,16 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             AppButton(
-              label: 'Create room',
+              label: 'Create',
               isLoading: command.isLoading,
               onPressed: _submit,
+            ),
+            AppButton(
+              label: 'Cancel',
+              variant: AppButtonVariant.text,
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ],
         ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme/app_spacing.dart';
@@ -10,8 +9,29 @@ import '../../../shared/widgets/widgets.dart';
 import '../domain/event.dart';
 import '../domain/event_validator.dart';
 import 'event_labels.dart';
+import 'widgets/priority_tile.dart';
 import 'events_providers.dart';
 import '../../reminders/presentation/reminder_permission_prompt.dart';
+
+/// Opens the form in a dialog: a new item of [category], or edits [eventId].
+Future<void> showEventFormDialog(
+  BuildContext context, {
+  String? eventId,
+  EventCategory? category,
+}) =>
+    showDialog<void>(
+      context: context,
+      // A stray tap outside must not discard what was typed.
+      barrierDismissible: false,
+      builder: (_) => Dialog(
+        insetPadding: const EdgeInsets.all(AppSpacing.md),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
+          child: EventFormScreen(eventId: eventId, initialCategory: category),
+        ),
+      ),
+    );
 
 /// Create (when [eventId] is null) or edit an event.
 class EventFormScreen extends ConsumerWidget {
@@ -32,13 +52,13 @@ class EventFormScreen extends ConsumerWidget {
     return ref.watch(eventByIdProvider(id)).when(
           loading: () => const Scaffold(body: LoadingView()),
           error: (e, _) => Scaffold(
-            appBar: AppBar(),
+            appBar: AppBar(leading: const CloseButton()),
             body: ErrorState(
                 error: e, onRetry: () => ref.invalidate(eventsProvider)),
           ),
           data: (event) => event == null
               ? Scaffold(
-                  appBar: AppBar(),
+                  appBar: AppBar(leading: const CloseButton()),
                   body: const EmptyState(
                     icon: Icons.search_off,
                     title: 'Event not found',
@@ -140,7 +160,7 @@ class _EventFormState extends ConsumerState<_EventForm> {
         .save(draft, existing: widget.existing);
     if (!saved || !mounted) return;
     await ensureReminderPermissions(context, ref, draft.priority);
-    if (mounted) context.pop();
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _pickDate() async {
@@ -156,8 +176,8 @@ class _EventFormState extends ConsumerState<_EventForm> {
   }
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
+    final picked = await showWheelTimePicker(
+      context,
       initialTime: TimeOfDay(hour: _hour, minute: _minute),
     );
     if (picked != null) {
@@ -181,6 +201,23 @@ class _EventFormState extends ConsumerState<_EventForm> {
     return error == null ? null : validationMessage(error);
   }
 
+  Widget _section(String title, List<Widget> children) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(title),
+            const SizedBox(height: AppSpacing.sm),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final editor = ref.watch(eventEditorProvider);
@@ -189,9 +226,21 @@ class _EventFormState extends ConsumerState<_EventForm> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const CloseButton(),
         title: Text(_isEdit
             ? 'Edit ${_category.label.toLowerCase()}'
             : 'New ${_category.label.toLowerCase()}'),
+      ),
+      // Always reachable, however long the form is.
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: AppButton(
+            label: 'Save',
+            isLoading: editor.isLoading,
+            onPressed: _submit,
+          ),
+        ),
       ),
       body: SafeArea(
         child: ListView(
@@ -216,84 +265,70 @@ class _EventFormState extends ConsumerState<_EventForm> {
               ),
               const SizedBox(height: AppSpacing.md),
             ],
-            TextField(
-              controller: _title,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Title',
-                errorText: _error(EventField.title),
+            _section('Details', [
+              TextField(
+                controller: _title,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: 'Title',
+                  errorText: _error(EventField.title),
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: _description,
-              textCapitalization: TextCapitalization.sentences,
-              minLines: 2,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: 'Description (optional)',
-                errorText: _error(EventField.description),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('All day'),
-              value: _allDay,
-              onChanged: (v) => setState(() => _allDay = v),
-            ),
-            PickerField(
-              label: 'Date',
-              value: formatDate(context, _date, full: true),
-              icon: Icons.calendar_today_outlined,
-              onTap: _pickDate,
-            ),
-            if (!_allDay) ...[
               const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: _description,
+                textCapitalization: TextCapitalization.sentences,
+                minLines: 2,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  labelText: 'Description (optional)',
+                  errorText: _error(EventField.description),
+                ),
+              ),
+            ]),
+            _section('When', [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('All day'),
+                value: _allDay,
+                onChanged: (v) => setState(() => _allDay = v),
+              ),
               PickerField(
-                label: 'Time',
-                value: formatTime(context, _hour, _minute),
-                icon: Icons.schedule,
-                onTap: _pickTime,
-                errorText: _error(EventField.when),
+                label: 'Date',
+                value: formatDate(context, _date, full: true),
+                icon: Icons.calendar_today_outlined,
+                onTap: _pickDate,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              InfoBanner(
-                icon: Icons.public,
-                message: 'Time zone: $_zone',
-              ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            if (isOccasion)
-              const InfoBanner(
-                icon: Icons.repeat,
-                message: 'Occasions repeat every year.',
-              )
-            else ...[
+              if (!_allDay) ...[
+                const SizedBox(height: AppSpacing.md),
+                PickerField(
+                  label: 'Time',
+                  value: formatTime(context, _hour, _minute),
+                  icon: Icons.schedule,
+                  onTap: _pickTime,
+                  errorText: _error(EventField.when),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                InfoBanner(icon: Icons.public, message: 'Time zone: $_zone'),
+              ],
+              if (isOccasion) ...[
+                const SizedBox(height: AppSpacing.sm),
+                const InfoBanner(
+                  icon: Icons.repeat,
+                  message: 'Occasions repeat every year.',
+                ),
+              ],
+            ]),
+            if (!isOccasion) ...[
               const SectionHeader('Priority'),
               const SizedBox(height: AppSpacing.sm),
-              SegmentedButton<EventPriority>(
-                segments: [
-                  for (final p in EventPriority.values)
-                    ButtonSegment(
-                      value: p,
-                      label: Text(p.label),
-                      icon: Icon(p.icon),
-                    ),
-                ],
-                selected: {_priority},
-                onSelectionChanged: (s) => setState(() => _priority = s.first),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              InfoBanner(message: _priority.behavior),
-              if (_priority == EventPriority.veryHigh) ...[
-                const SizedBox(height: AppSpacing.xs),
-                const InfoBanner(
-                  icon: Icons.hourglass_empty,
-                  message:
-                      'The full-screen alarm is not built yet. For now this '
-                      'reminds like High.',
+              for (final p in EventPriority.values) ...[
+                PriorityTile(
+                  priority: p,
+                  selected: p == _priority,
+                  onTap: () => setState(() => _priority = p),
                 ),
+                const SizedBox(height: AppSpacing.sm),
               ],
             ],
             if (editor.hasError) ...[
@@ -303,12 +338,6 @@ class _EventFormState extends ConsumerState<_EventForm> {
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             ],
-            const SizedBox(height: AppSpacing.lg),
-            AppButton(
-              label: 'Save',
-              isLoading: editor.isLoading,
-              onPressed: _submit,
-            ),
           ],
         ),
       ),

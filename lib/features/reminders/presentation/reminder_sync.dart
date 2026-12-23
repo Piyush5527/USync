@@ -8,7 +8,9 @@ import '../../../app/router.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../events/domain/event.dart';
 import '../../events/presentation/events_providers.dart';
+import '../domain/reminder.dart';
 import '../domain/reminder_planner.dart';
+import '../domain/reminder_scheduler.dart';
 import 'reminder_providers.dart';
 
 /// Keeps scheduled reminders in step with the signed-in user's events.
@@ -23,7 +25,7 @@ class ReminderSync extends ConsumerStatefulWidget {
 
 class _ReminderSyncState extends ConsumerState<ReminderSync>
     with WidgetsBindingObserver {
-  StreamSubscription<String>? _taps;
+  StreamSubscription<ReminderTap>? _taps;
   Future<void> _queue = Future.value();
   List<Event>? _events;
 
@@ -32,9 +34,9 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final scheduler = ref.read(reminderSchedulerProvider);
-    _taps = scheduler.openedEvents.listen(_open);
-    scheduler.launchEventId().then((id) {
-      if (id != null) _open(id);
+    _taps = scheduler.taps.listen(_open);
+    scheduler.launchTap().then((tap) {
+      if (tap != null) _open(tap);
     });
   }
 
@@ -53,8 +55,21 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
     _sync();
   }
 
-  void _open(String eventId) {
-    if (mounted) ref.read(routerProvider).push('/events/$eventId');
+  Future<void> _open(ReminderTap tap) async {
+    // Navigating before sign-in is restored would be redirected away.
+    final user = await ref.read(authStateProvider.future);
+    if (!mounted || user == null) return;
+    final router = ref.read(routerProvider);
+    // An alarm that has stopped ringing opens the event instead.
+    final ringing = tap.isAlarm &&
+        ref.read(clockProvider).now().difference(startOfKey(tap.key)) <
+            alarmRingsFor;
+    if (ringing) {
+      router.push('/alarm/${Uri.encodeComponent(tap.key)}');
+    } else {
+      router.push('/events/${eventIdOfKey(tap.key)}');
+      if (tap.isAlarm) await ref.read(reminderSchedulerProvider).endAlarm();
+    }
   }
 
   void _sync() => _enqueue(() async {
@@ -67,6 +82,7 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
               ref.read(clockProvider).now(),
               ref.read(timeZoneServiceProvider),
               acknowledged: acknowledged,
+              fullScreenAlarms: ref.read(fullScreenAlarmsProvider),
             ));
       });
 
@@ -89,6 +105,7 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
       _events = null;
       _enqueue(ref.read(reminderSchedulerProvider).cancelAll);
     });
+    ref.listen(fullScreenAlarmsProvider, (_, __) => _sync());
     ref.listen(eventsProvider, (_, value) {
       if (value.isLoading || !value.hasValue) return;
       _events = value.requireValue;

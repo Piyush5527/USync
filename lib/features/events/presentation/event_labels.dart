@@ -20,7 +20,7 @@ extension EventPriorityLabels on EventPriority {
   String get behavior => switch (this) {
         EventPriority.normal => 'One reminder at the scheduled time.',
         EventPriority.high =>
-          'Repeats every 2 minutes until you acknowledge it.',
+          'Repeats every 2 minutes until you press Done (10 minutes at most).',
         EventPriority.veryHigh =>
           'No snooze. Tries an alarm-style full-screen alert where your '
               'device and settings allow it.',

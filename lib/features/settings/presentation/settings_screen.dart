@@ -21,34 +21,44 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          const SectionHeader('Account'),
-          const SizedBox(height: AppSpacing.sm),
-          AppCard(
-            child: Row(
-              children: [
-                UserAvatar(
-                  name: user?.displayName ?? '',
-                  photoUrl: user?.photoUrl,
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(user?.displayName ?? '',
-                          style: theme.textTheme.titleMedium),
-                      Text(user?.email ?? '',
-                          style: theme.textTheme.bodyMedium),
-                    ],
+          AppAccordion(
+            title: 'Account',
+            icon: Icons.person_outline,
+            children: [
+              Row(
+                children: [
+                  UserAvatar(
+                    name: user?.displayName ?? '',
+                    photoUrl: user?.photoUrl,
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(user?.displayName ?? '',
+                            style: theme.textTheme.titleMedium),
+                        Text(user?.email ?? '',
+                            style: theme.textTheme.bodyMedium),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          InfoBanner(icon: Icons.public, message: 'Device time zone: $zone'),
-          const SizedBox(height: AppSpacing.lg),
-          const ReminderSettingsSection(),
+          const AppAccordion(
+            title: 'Reminders',
+            icon: Icons.notifications_outlined,
+            children: [ReminderSettingsSection()],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppAccordion(
+            title: 'Date and time',
+            icon: Icons.public,
+            children: [Text('Device time zone: $zone')],
+          ),
           const SizedBox(height: AppSpacing.lg),
           AppButton(
             label: 'Sign out',
