@@ -52,10 +52,10 @@ class FirebaseAuthRepository implements AuthRepository {
       if (e.code == GoogleSignInExceptionCode.canceled) {
         throw const AuthFailure('Sign-in was cancelled.');
       }
-      _logger.error('auth.google_sign_in_failed', e);
+      _logger.error('auth.google_sign_in_failed:${e.code.name}', e);
       throw const AuthFailure();
     } on FirebaseAuthException catch (e) {
-      _logger.error('auth.firebase_sign_in_failed', e);
+      _logger.error('auth.firebase_sign_in_failed:${e.code}', e);
       throw const AuthFailure();
     }
   }

@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 
+import 'app_colors.dart';
 import 'app_spacing.dart';
 
 abstract final class AppTheme {
-  static const _seed = Color(0xFFC4604A);
-
   static ThemeData light() => _build(Brightness.light);
 
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
     final scheme =
-        ColorScheme.fromSeed(seedColor: _seed, brightness: brightness);
+        ColorScheme.fromSeed(seedColor: AppColors.seed, brightness: brightness);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppSpacing.radius),
     );
@@ -19,7 +18,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: brightness == Brightness.light
-          ? const Color(0xFFFFF8F5)
+          ? AppColors.lightBackground
           : scheme.surface,
       appBarTheme: const AppBarTheme(centerTitle: false),
       cardTheme: CardThemeData(

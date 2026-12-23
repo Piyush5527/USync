@@ -8,7 +8,7 @@ Living log of what was built, decisions made, and the current state of the codeb
 |---|---|
 | M1 Foundation and auth | Done and confirmed on a physical phone (Realme RMX3853): Google sign-in works and creates the `users/{uid}` profile in Firestore. Falls back to a local demo mode when Firebase is not configured. |
 | M2 Personal events | Code complete. Occasions (yearly) and Events/Tasks: create, edit, soft delete, validation, next occurrence, stored in Firestore (or locally in demo mode). Creating an event writes it to `users/{uid}/personalEvents` (confirmed by the owner). Edit, delete, restart persistence and offline behavior have not been checked on the device yet. |
-| M3 Rooms and membership | Code complete in the app and the backend, functions deployed 2026-12-21, **not yet tried on a device.** Create room, invitation codes, join, leave, remove member, transfer host, 6-member cap, several rooms per user. Needs the Cloud Functions deployed (Blaze plan) before it works against Firebase; in demo mode it runs on a local copy of the rules. |
+| M3 Rooms and membership | Code complete in the app and the backend, functions deployed 2026-12-21; **create and join confirmed on a device 2026-12-22** (other room actions not yet reported). Create room, invitation codes, join, leave, remove member, transfer host, 6-member cap, several rooms per user. Needs the Cloud Functions deployed (Blaze plan) before it works against Firebase; in demo mode it runs on a local copy of the rules. |
 | M4-M7 | Not started. |
 
 Verification status:
@@ -20,7 +20,7 @@ Verification status:
 | `flutter test` | 85 tests pass (Flutter 3.50.2): 60 earlier, plus 16 on the room rules (cap, invites, host rules) and 9 on the room screens |
 | Debug APK with rooms | Built successfully on 2026-12-14 with `cloud_functions` added (about 6 minutes). Same Kotlin Gradle Plugin warning only. |
 | Cloud Functions build | `npm run build` (TypeScript 7, strict) compiles with no errors. The functions have **no automated tests** (D17); only the token helpers were checked once by hand. |
-| Cloud Functions deployed | **Yes (2026-12-21, reported by the owner).** First deploy needed three fixes: `FUNCTIONS_DISCOVERY_TIMEOUT=60` (slow module load), the Cloud Build role on the Compute Engine default service account, and a lockfile with only public registry URLs. Not yet exercised from a device. |
+| Cloud Functions deployed | **Yes (2026-12-21, reported by the owner).** A new project needs: `FUNCTIONS_DISCOVERY_TIMEOUT=60` (slow module load); **Cloud Build Service Account** and **Cloud Datastore User** roles on `<project-number>-compute@developer.gserviceaccount.com` (builds; Firestore access at runtime); a lockfile with only public registry URLs. If a first deploy fails part-way, delete the functions and deploy again, otherwise they are not publicly invokable and the app reports "Sign in to continue". |
 | Updated Firestore rules (rooms) | **Not published yet.** The rules in the repo now include rooms; the ones in the console are the older version. |
 | Debug APK | Built successfully on 2026-12-11 with the Firebase plugins and the Google services Gradle plugin (about 8 minutes). Only the known Kotlin Gradle Plugin warning appeared. |
 | Security tests for Firestore rules | **None.** The owner chose not to add automated rules tests (see D17). The rules in `firestore.rules` are untested. |
@@ -126,7 +126,8 @@ Implemented because the code needed some behavior. None touches sync, notificati
 - `app/providers.dart` is the composition root. `app/firebase_overrides.dart` swaps in the Firebase implementations. Platform-bound values are overridden in `main()`; tests override any provider with a fake.
 - Reusable UI lives in `lib/shared/widgets/` (`AppCard`, `AppButton`, `AppBadge`, `EmptyState`, `ErrorState`, `LoadingView`, `AsyncValueView`, `PickerField`, `InfoBanner`, `SectionHeader`, `showConfirmDialog`). Check there first; export new generic widgets from `widgets.dart`.
 - Widgets never call storage or Firebase directly. They use providers, which use repositories and use cases.
-- Loggers get event names and error types only, never titles, descriptions, tokens or messages.
+- Hard-coded colours live only in `lib/app/theme/app_colors.dart`. Widgets use `Theme.of(context).colorScheme`.
+- Loggers get event names, error types and fixed error codes only, never titles, descriptions, tokens or messages.
 - Comments are short. Names and structure carry the meaning.
 - Dates: all-day items use `CalendarDate` (no zone). Timed items store UTC plus an IANA zone id. `WallTime` is a clock reading with no zone.
 - Secrets: `google-services.json`, keystores, `.env*` and `node_modules` are git-ignored.
