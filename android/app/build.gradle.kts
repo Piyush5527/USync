@@ -32,6 +32,11 @@ android {
         versionName = flutter.versionName
     }
 
+    lint {
+        // AGP lint crashes while analysing release builds.
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

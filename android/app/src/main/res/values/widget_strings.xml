@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">USync calendar</string>
+    <string name="widget_description">This month and your next events.</string>
+    <string name="widget_signed_out">Open USync to see your events.</string>
+    <string name="widget_empty">Nothing coming up.</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_high">High</string>
+    <string name="widget_very_high">Very high</string>
+</resources>

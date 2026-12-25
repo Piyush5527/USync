@@ -18,6 +18,14 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
+      bottomNavigationBar: BottomAction(
+        child: AppButton(
+          label: 'Sign out',
+          icon: Icons.logout,
+          variant: AppButtonVariant.danger,
+          onPressed: () => _confirmSignOut(context, ref),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
@@ -48,6 +56,25 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
+          AppAccordion(
+            title: 'Appearance',
+            icon: Icons.dark_mode_outlined,
+            children: [
+              SegmentedButton<ThemeMode>(
+                segments: const [
+                  ButtonSegment(value: ThemeMode.system, label: Text('Phone')),
+                  ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                  ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                ],
+                selected: {ref.watch(themeModeProvider)},
+                onSelectionChanged: (s) =>
+                    ref.read(themeModeProvider.notifier).set(s.first),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              const Text('Phone follows your phone setting.'),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
           const AppAccordion(
             title: 'Reminders',
             icon: Icons.notifications_outlined,
@@ -58,13 +85,6 @@ class SettingsScreen extends ConsumerWidget {
             title: 'Date and time',
             icon: Icons.public,
             children: [Text('Device time zone: $zone')],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AppButton(
-            label: 'Sign out',
-            icon: Icons.logout,
-            variant: AppButtonVariant.secondary,
-            onPressed: () => _confirmSignOut(context, ref),
           ),
         ],
       ),
@@ -83,6 +103,7 @@ class SettingsScreen extends ConsumerWidget {
     final auth = ref.read(authRepositoryProvider);
     // While still signed in, so this device stops receiving messages.
     await ref.read(pushServiceProvider).unregister();
+    await ref.read(inviteCodeStoreProvider).clear();
     await auth.signOut();
   }
 }

@@ -17,6 +17,7 @@ Future<void> showEventFormDialog(
   BuildContext context, {
   String? eventId,
   EventCategory? category,
+  CalendarDate? date,
 }) =>
     showDialog<void>(
       context: context,
@@ -27,17 +28,27 @@ Future<void> showEventFormDialog(
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
-          child: EventFormScreen(eventId: eventId, initialCategory: category),
+          child: EventFormScreen(
+            eventId: eventId,
+            initialCategory: category,
+            initialDate: date,
+          ),
         ),
       ),
     );
 
 /// Create (when [eventId] is null) or edit an event.
 class EventFormScreen extends ConsumerWidget {
-  const EventFormScreen({super.key, this.eventId, this.initialCategory});
+  const EventFormScreen({
+    super.key,
+    this.eventId,
+    this.initialCategory,
+    this.initialDate,
+  });
 
   final String? eventId;
   final EventCategory? initialCategory;
+  final CalendarDate? initialDate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,6 +57,7 @@ class EventFormScreen extends ConsumerWidget {
       return _EventForm(
         existing: null,
         initialCategory: initialCategory ?? EventCategory.event,
+        initialDate: initialDate,
       );
     }
     return ref.watch(eventByIdProvider(id)).when(
@@ -70,10 +82,15 @@ class EventFormScreen extends ConsumerWidget {
 }
 
 class _EventForm extends ConsumerStatefulWidget {
-  const _EventForm({required this.existing, required this.initialCategory});
+  const _EventForm({
+    required this.existing,
+    required this.initialCategory,
+    this.initialDate,
+  });
 
   final Event? existing;
   final EventCategory initialCategory;
+  final CalendarDate? initialDate;
 
   @override
   ConsumerState<_EventForm> createState() => _EventFormState();
@@ -106,7 +123,7 @@ class _EventFormState extends ConsumerState<_EventForm> {
 
     final now = zones.toWallTime(ref.read(clockProvider).now(), _zone);
     _allDay = _category == EventCategory.occasion;
-    _date = now.date;
+    _date = widget.initialDate ?? now.date;
     _hour = (now.hour + 1) % 24;
     _minute = 0;
 

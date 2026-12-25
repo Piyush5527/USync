@@ -55,13 +55,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Messages'));
-    await tester.pumpAndSettle();
     expect(find.text('No messages yet'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Dinner at 8');
     await tester.tap(find.byTooltip('Send'));
     await tester.pumpAndSettle();
-    expect(find.text('Dinner at 8'), findsOneWidget);
+    expect(find.textContaining('Dinner at 8'), findsOneWidget);
   });
 }

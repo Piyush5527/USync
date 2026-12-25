@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copies of the tokens in lib/app/theme/app_colors.dart: the widget is native. -->
+<resources>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_ink">#12191C</color>
+    <color name="widget_muted">#4D5B62</color>
+    <color name="widget_today">#D9EBF0</color>
+    <color name="widget_primary">#0B5B70</color>
+    <color name="widget_priority_normal">#56666E</color>
+    <color name="widget_priority_high">#964700</color>
+    <color name="widget_priority_very_high">#A81E18</color>
+</resources>

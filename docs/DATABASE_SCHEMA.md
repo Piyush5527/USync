@@ -143,6 +143,8 @@ rateLimits/{uid}                                  # failed invitation attempts; 
 - Soft deletion and tombstones are useful for sync reconciliation. Define retention and purge policies.
 - For room events, decide whether each member receives a calendar copy and how event ownership is represented before building fan-out sync.
 
+Added 2026-12-25: `inviteCodes/{sha256(code)}` holds `roomId`, `inviteId`, `expiresAt`. Cloud Functions only; clients have no access. It replaces `tokenHash` on the invite.
+
 ## 4. Security rules intent
 Rules should enforce:
 - A user can read/update their own profile and personal events.

@@ -7,32 +7,43 @@ import '../../../core/time/calendar_date.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../domain/event.dart';
 import '../domain/event_schedule.dart';
+import 'calendar_tab.dart';
 import 'event_form_screen.dart';
 import 'events_providers.dart';
 import 'widgets/event_card.dart';
 
-class EventsScreen extends StatelessWidget {
+class EventsScreen extends ConsumerWidget {
   const EventsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Events'),
           bottom: const TabBar(
-            tabs: [Tab(text: 'Occasions'), Tab(text: 'Events & Tasks')],
+            tabs: [
+              Tab(text: 'Calendar'),
+              Tab(text: 'Occasions'),
+              Tab(text: 'Events & Tasks'),
+            ],
           ),
         ),
-        body: const TabBarView(children: [_OccasionsTab(), _TasksTab()]),
+        body: const TabBarView(
+          children: [CalendarTab(), _OccasionsTab(), _TasksTab()],
+        ),
         floatingActionButton: Builder(
           builder: (context) => FloatingActionButton.extended(
             onPressed: () {
-              final category = DefaultTabController.of(context).index == 0
-                  ? EventCategory.occasion
-                  : EventCategory.event;
-              showEventFormDialog(context, category: category);
+              final tab = DefaultTabController.of(context).index;
+              showEventFormDialog(
+                context,
+                category:
+                    tab == 1 ? EventCategory.occasion : EventCategory.event,
+                // From the calendar, start on the chosen day.
+                date: tab == 0 ? ref.read(selectedDayProvider) : null,
+              );
             },
             icon: const Icon(Icons.add),
             label: const Text('Create'),

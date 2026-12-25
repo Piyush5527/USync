@@ -1,0 +1,168 @@
+import 'package:flutter/material.dart';
+
+import '../../app/theme/app_spacing.dart';
+import '../../core/time/calendar_date.dart';
+
+/// One month with coloured dots under the days that have something.
+class MonthCalendar extends StatelessWidget {
+  const MonthCalendar({
+    super.key,
+    required this.selected,
+    required this.today,
+    required this.markers,
+    required this.onSelected,
+  });
+
+  /// The month shown is the month of this day.
+  final CalendarDate selected;
+  final CalendarDate today;
+
+  /// Dot colours per day, most important first.
+  final Map<CalendarDate, List<Color>> markers;
+  final ValueChanged<CalendarDate> onSelected;
+
+  void _move(int months) {
+    final target = DateTime(selected.year, selected.month + months);
+    final isThisMonth =
+        target.year == today.year && target.month == today.month;
+    onSelected(
+        isThisMonth ? today : CalendarDate(target.year, target.month, 1));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = MaterialLocalizations.of(context);
+    final first = l10n.firstDayOfWeekIndex; // 0 is Sunday.
+    final firstDay = DateTime(selected.year, selected.month);
+    final leading = (firstDay.weekday % 7 - first + 7) % 7;
+    final length = CalendarDate.daysInMonth(selected.year, selected.month);
+
+    return GestureDetector(
+      onHorizontalDragEnd: (details) {
+        final speed = details.primaryVelocity ?? 0;
+        if (speed != 0) _move(speed < 0 ? 1 : -1);
+      },
+      child: Column(
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Previous month',
+                icon: const Icon(Icons.chevron_left),
+                onPressed: () => _move(-1),
+              ),
+              Expanded(
+                child: Text(
+                  l10n.formatMonthYear(firstDay),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Next month',
+                icon: const Icon(Icons.chevron_right),
+                onPressed: () => _move(1),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              for (var i = 0; i < 7; i++)
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      l10n.narrowWeekdays[(first + i) % 7],
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelSmall
+                          ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          for (var week = 0; week * 7 < leading + length; week++)
+            Row(
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: _cell(context, week * 7 + i - leading + 1, length),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _cell(BuildContext context, int day, int length) {
+    if (day < 1 || day > length) return const SizedBox.shrink();
+    final date = CalendarDate(selected.year, selected.month, day);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dots = markers[date] ?? const <Color>[];
+    final isSelected = date == selected;
+    final isToday = date == today;
+    final full = MaterialLocalizations.of(context)
+        .formatFullDate(DateTime(date.year, date.month, date.day));
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: dots.isEmpty ? full : '$full, ${dots.length} items',
+      excludeSemantics: true,
+      onTap: () => onSelected(date),
+      child: InkResponse(
+        onTap: () => onSelected(date),
+        child: SizedBox(
+          height: AppSpacing.touch,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isSelected
+                      ? scheme.primary
+                      : isToday
+                          ? scheme.primaryContainer
+                          : null,
+                ),
+                child: Text(
+                  '$day',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: isSelected
+                        ? scheme.onPrimary
+                        : isToday
+                            ? scheme.onPrimaryContainer
+                            : null,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              SizedBox(
+                height: 6,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (final color in dots.take(3))
+                      Container(
+                        width: 6,
+                        height: 6,
+                        margin: const EdgeInsets.symmetric(horizontal: 1),
+                        decoration:
+                            BoxDecoration(color: color, shape: BoxShape.circle),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

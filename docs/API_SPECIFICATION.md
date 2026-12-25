@@ -59,6 +59,8 @@ Implemented in `functions/` (callable, region `asia-south1`). Beyond the operati
 
 Implemented (2026-12-23): `sendRoomMessage` as above, and `markMessagesRead({ roomId, messageIds })` in place of `markMessageRead`. `deleteRoomMessage` is not built.
 
+Invitation codes (2026-12-25): `createInvite` returns an 8-character `token`; `previewInvite` and `joinRoom` take it as `token`.
+
 ### Calendar
 - `startCalendarSync({ connectionId, direction, calendarIds? })`
 - `syncCalendarChanges({ connectionId, syncToken? })`

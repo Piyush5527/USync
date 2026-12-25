@@ -116,6 +116,7 @@ Use this template with Claude Code:
 Track decisions here with status, owner, and date. Resolved decisions and defaults are logged in `DECISIONS.md`. Initial unresolved items:
 - [x] Event required fields and recurrence: minimal fields, yearly only (2026-12-06, product owner). Defaults for leap days, category edits and past events are in `DECISIONS.md` §3 and await confirmation.
 - [ ] Security tests for Firestore rules: the owner declined automated emulator tests on 2026-12-11 (`DECISIONS.md` D17). This conflicts with the M3 exit criteria ("security tests pass"), the release checklist and `CLAUDE.md`. Revisit before building rooms.
+- [ ] Shared room events: build **last** (owner, 2026-12-25). Not in any milestone yet.
 - [ ] Room event visibility: all members or selected members?
 - [ ] Event shared to multiple rooms: reference, duplicate, or one canonical event with multiple scopes?
 - [x] High reminder acknowledgement semantics: Done button (2026-12-23).

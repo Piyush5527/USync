@@ -62,7 +62,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.welcome,
-        builder: (_, __) => const WelcomeScreen(),
+        builder: (_, __) => const DoubleBackToExit(child: WelcomeScreen()),
       ),
       StatefulShellRoute.indexedStack(
         builder: (_, __, shell) => MainShell(navigationShell: shell),
@@ -88,13 +88,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
-        path: '${AppRoutes.rooms}/:id/chat',
+        path: '${AppRoutes.rooms}/:id',
         parentNavigatorKey: rootKey,
         builder: (_, state) =>
             RoomChatScreen(roomId: state.pathParameters['id']!),
       ),
       GoRoute(
-        path: '${AppRoutes.rooms}/:id',
+        path: '${AppRoutes.rooms}/:id/info',
         parentNavigatorKey: rootKey,
         builder: (_, state) =>
             RoomDetailsScreen(roomId: state.pathParameters['id']!),

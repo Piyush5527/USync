@@ -10,3 +10,6 @@ final messagesProvider =
   if (user == null) return const Stream.empty();
   return ref.watch(messageRepositoryProvider).watch(roomId, user.uid);
 });
+
+/// So a refused notification prompt is not repeated on every room.
+final askedMessagePermissionProvider = StateProvider<bool>((ref) => false);

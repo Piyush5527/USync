@@ -21,6 +21,9 @@ final todayProvider = Provider.autoDispose<CalendarDate>((ref) {
       .date;
 });
 
+/// The day chosen on the calendar; null means today.
+final selectedDayProvider = StateProvider<CalendarDate?>((ref) => null);
+
 final occasionsProvider =
     Provider.autoDispose<AsyncValue<List<ScheduledEvent>>>((ref) {
   final now = ref.watch(clockProvider).now();

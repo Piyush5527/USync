@@ -8,12 +8,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'app/firebase_overrides.dart';
 import 'app/providers.dart';
+import 'app/theme/theme_mode_store.dart';
 import 'core/logging/app_logger.dart';
+import 'core/time/clock.dart';
 import 'core/time/time_zone_service.dart';
+import 'features/home_widget/data/android_home_widget_service.dart';
 import 'features/messages/data/fcm_push_service.dart';
 import 'features/reminders/data/local_notification_scheduler.dart';
 import 'features/reminders/data/prefs_acknowledgement_store.dart';
 import 'features/reminders/data/prefs_alarm_preference.dart';
+import 'features/rooms/data/prefs_invite_code_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +36,11 @@ Future<void> main() async {
         acknowledgementStoreProvider
             .overrideWithValue(PrefsAcknowledgementStore()),
         alarmPreferenceProvider.overrideWithValue(PrefsAlarmPreference(prefs)),
+        themeModeStoreProvider.overrideWithValue(PrefsThemeModeStore(prefs)),
+        inviteCodeStoreProvider.overrideWithValue(
+            PrefsInviteCodeStore(prefs, const SystemClock())),
+        homeWidgetServiceProvider
+            .overrideWithValue(const AndroidHomeWidgetService()),
         fontProvider.overrideWithValue(GoogleFonts.hankenGroteskTextTheme),
         if (firebaseReady) ...firebaseOverrides(),
       ],

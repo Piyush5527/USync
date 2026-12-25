@@ -3,6 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/test_app.dart';
 
+/// The calendar is the first tab.
+Future<void> openOccasions(WidgetTester tester) async {
+  await tester.tap(find.text('Occasions'));
+  await tester.pumpAndSettle();
+}
+
 Future<void> enterTitle(WidgetTester tester, String text) async {
   await tester.enterText(find.widgetWithText(TextField, 'Title'), text);
 }
@@ -17,6 +23,7 @@ void main() {
     useTallScreen(tester);
     await tester.pumpWidget(buildTestApp());
     await signIn(tester);
+    await openOccasions(tester);
 
     await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
@@ -36,6 +43,7 @@ void main() {
     useTallScreen(tester);
     await tester.pumpWidget(buildTestApp());
     await signIn(tester);
+    await openOccasions(tester);
 
     await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
@@ -79,6 +87,7 @@ void main() {
     useTallScreen(tester);
     await tester.pumpWidget(buildTestApp());
     await signIn(tester);
+    await openOccasions(tester);
 
     await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();

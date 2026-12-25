@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme/app_spacing.dart';
@@ -12,6 +13,7 @@ import '../../rooms/presentation/rooms_providers.dart';
 import '../domain/message.dart';
 import '../domain/message_repository.dart';
 import 'message_bubble.dart';
+import 'message_composer.dart';
 import 'messages_providers.dart';
 
 class RoomChatScreen extends ConsumerStatefulWidget {
@@ -38,12 +40,20 @@ class _RoomChatScreenState extends ConsumerState<RoomChatScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _push.openRoomId = widget.roomId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        ensureReminderPermissions(context, ref, EventPriority.high);
-      }
+      if (!mounted || ref.read(askedMessagePermissionProvider)) return;
+      ref.read(askedMessagePermissionProvider.notifier).state = true;
+      ensureReminderPermissions(context, ref, EventPriority.high);
     });
+  }
+
+  /// Notifications are held back only while this chat is what you see.
+  /// Also runs when a screen on top of it opens or closes.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    _push.openRoomId = current ? widget.roomId : null;
   }
 
   @override
@@ -57,7 +67,8 @@ class _RoomChatScreenState extends ConsumerState<RoomChatScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final visible = state == AppLifecycleState.resumed;
-    _push.openRoomId = visible ? widget.roomId : null;
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    _push.openRoomId = visible && current ? widget.roomId : null;
     if (visible) setState(() {});
   }
 
@@ -148,102 +159,181 @@ class _RoomChatScreenState extends ConsumerState<RoomChatScreen>
     );
   }
 
+  /// "Today", "Yesterday" or the date, shown between days.
+  String _day(DateTime date) {
+    final today = DateUtils.dateOnly(ref.read(clockProvider).now().toLocal());
+    final day = DateUtils.dateOnly(date);
+    if (day == today) return 'Today';
+    if (day == DateUtils.addDaysToDate(today, -1)) return 'Yesterday';
+    final l10n = MaterialLocalizations.of(context);
+    return day.year == today.year
+        ? l10n.formatMediumDate(day)
+        : l10n.formatShortDate(day);
+  }
+
+  DateTime _sentAt(RoomMessage message) =>
+      (message.sentAt ?? ref.read(clockProvider).now()).toLocal();
+
+  Widget _item(List<RoomMessage> items, int i, String? uid) {
+    final message = items[i];
+    final mine = message.senderUid == uid;
+    final sentAt = _sentAt(message);
+    // The list is reversed: i + 1 is the one before.
+    final before = i + 1 < items.length ? items[i + 1] : null;
+    final newDay =
+        before == null || !DateUtils.isSameDay(_sentAt(before), sentAt);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (newDay) _DayChip(_day(sentAt)),
+        MessageBubble(
+          message: message,
+          mine: mine,
+          firstOfRun: newDay || before.senderUid != message.senderUid,
+          time: message.sentAt == null
+              ? ''
+              : MaterialLocalizations.of(context)
+                  .formatTimeOfDay(TimeOfDay.fromDateTime(sentAt)),
+          onTap: mine ? () => _showReceipts(message) : null,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final uid = ref.watch(currentUserProvider)?.uid;
-    final room = ref.watch(roomProvider(widget.roomId)).valueOrNull;
+    final roomValue = ref.watch(roomProvider(widget.roomId));
+    final room = roomValue.valueOrNull;
     final messages = ref.watch(messagesProvider(widget.roomId));
-    // Kept loaded for the names in read receipts.
-    ref.watch(roomMembersProvider(widget.roomId));
+    final members =
+        ref.watch(roomMembersProvider(widget.roomId)).valueOrNull ?? const [];
+    final theme = Theme.of(context);
+
+    // Closed, left or removed.
+    if (roomValue.hasValue && room == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Room')),
+        body: const EmptyState(
+          icon: Icons.search_off,
+          title: 'Room not available',
+          message: 'It may have been closed, or you are no longer a member.',
+        ),
+      );
+    }
+
+    final names = [
+      for (final m in members) m.uid == uid ? 'You' : m.displayName,
+    ].join(', ');
 
     return Scaffold(
-      appBar: AppBar(title: Text(room?.name ?? 'Messages')),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: AsyncValueView<List<RoomMessage>>(
-                value: messages,
-                onRetry: () => ref.invalidate(messagesProvider(widget.roomId)),
-                data: (items) {
-                  if (items.isEmpty) {
-                    return const EmptyState(
-                      icon: Icons.chat_bubble_outline,
-                      title: 'No messages yet',
-                      message: 'Say hello. Only messages sent after you '
-                          'joined are shown here.',
-                    );
-                  }
-                  if (uid != null &&
-                      (ModalRoute.of(context)?.isCurrent ?? true)) {
-                    WidgetsBinding.instance
-                        .addPostFrameCallback((_) => _markRead(items, uid));
-                  }
-                  return ListView.builder(
-                    reverse: true,
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    itemCount: items.length,
-                    itemBuilder: (context, i) {
-                      final message = items[i];
-                      final mine = message.senderUid == uid;
-                      return MessageBubble(
-                        message: message,
-                        mine: mine,
-                        // The list is reversed: i + 1 is the one before.
-                        showSender: i + 1 == items.length ||
-                            items[i + 1].senderUid != message.senderUid,
-                        time: _time(message.sentAt),
-                        onTap: mine ? () => _showReceipts(message) : null,
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.sm, AppSpacing.sm, AppSpacing.sm, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: PriorityPicker<bool>(
-                  options: const [
-                    (value: false, level: 1, label: 'Normal'),
-                    (value: true, level: 2, label: 'High'),
-                  ],
-                  value: _high,
-                  onChanged: (high) => setState(() => _high = high),
+      appBar: AppBar(
+        titleSpacing: 0,
+        backgroundColor: theme.colorScheme.surface,
+        title: Tooltip(
+          message: 'Room info',
+          child: InkWell(
+            onTap: () => context.push('/rooms/${widget.roomId}/info'),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: theme.colorScheme.primaryContainer,
+                  foregroundColor: theme.colorScheme.onPrimaryContainer,
+                  child: const Icon(Icons.groups),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _text,
-                      minLines: 1,
-                      maxLines: 4,
-                      maxLength: maxMessageLength,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'Message',
-                        counterText: '',
-                      ),
+                const SizedBox(width: AppSpacing.sm + 4),
+                Expanded(
+                  child: ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(minHeight: AppSpacing.touch),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(room?.name ?? 'Room',
+                            style: theme.textTheme.titleLarge,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        Text(names.isEmpty ? 'Tap for room info' : names,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.xs),
-                  IconButton.filled(
-                    tooltip: 'Send',
-                    icon: const Icon(Icons.send),
-                    onPressed: _sending ? null : _send,
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
+      ),
+      body: DoodleBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: AsyncValueView<List<RoomMessage>>(
+                  value: messages,
+                  onRetry: () =>
+                      ref.invalidate(messagesProvider(widget.roomId)),
+                  data: (items) {
+                    if (items.isEmpty) {
+                      return const EmptyState(
+                        icon: Icons.chat_bubble_outline,
+                        title: 'No messages yet',
+                        message: 'Say hello. Only messages sent after you '
+                            'joined are shown here.',
+                      );
+                    }
+                    if (uid != null &&
+                        (ModalRoute.of(context)?.isCurrent ?? true)) {
+                      WidgetsBinding.instance
+                          .addPostFrameCallback((_) => _markRead(items, uid));
+                    }
+                    return ListView.builder(
+                      reverse: true,
+                      padding:
+                          const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                      itemCount: items.length,
+                      itemBuilder: (context, i) => _item(items, i, uid),
+                    );
+                  },
+                ),
+              ),
+              MessageComposer(
+                controller: _text,
+                high: _high,
+                onHighChanged: (high) => setState(() => _high = high),
+                onSend: _sending ? null : _send,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DayChip extends StatelessWidget {
+  const _DayChip(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.only(top: AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm + 4, vertical: AppSpacing.xs),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        ),
+        child: Text(label, style: theme.textTheme.labelSmall),
       ),
     );
   }

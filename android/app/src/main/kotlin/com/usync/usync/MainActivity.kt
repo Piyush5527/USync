@@ -36,6 +36,16 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "usync/widget")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "update", "clear" -> {
+                        CalendarWidgetProvider.save(applicationContext, call.arguments as String?)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     private fun canUseFullScreen(): Boolean =

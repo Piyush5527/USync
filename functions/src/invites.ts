@@ -17,16 +17,11 @@ import {
   requireUid,
   roomRef,
 } from "./refs";
-import {
-  ParsedToken,
-  buildToken,
-  hashSecret,
-  hashesMatch,
-  newSecret,
-  parseToken,
-} from "./tokens";
+import { hashCode, newCode, parseCode } from "./tokens";
 
 const options = { region: REGION };
+
+const codeRef = (codeHash: string) => db.collection("inviteCodes").doc(codeHash);
 
 async function requireHost(roomId: string, uid: string): Promise<void> {
   const snap = await roomRef(roomId).get();
@@ -43,10 +38,12 @@ export const createInvite = onCall(options, async (request) => {
   await requireHost(roomId, uid);
 
   const invite = roomRef(roomId).collection("invites").doc();
-  const secret = newSecret();
+  const code = newCode();
   const expiresAt = Timestamp.fromMillis(Date.now() + INVITE_TTL_MS);
-  await invite.set({
-    tokenHash: hashSecret(secret),
+  const batch = db.batch();
+  // `create` fails in the unlikely case the code is already taken.
+  batch.create(codeRef(hashCode(code)), { roomId, inviteId: invite.id, expiresAt });
+  batch.set(invite, {
     createdBy: uid,
     createdAt: FieldValue.serverTimestamp(),
     expiresAt,
@@ -54,13 +51,10 @@ export const createInvite = onCall(options, async (request) => {
     useCount: 0,
     revokedAt: null,
   });
+  await batch.commit();
 
-  // The raw token is returned once and never stored.
-  return {
-    inviteId: invite.id,
-    token: buildToken(roomId, invite.id, secret),
-    expiresAtMillis: expiresAt.toMillis(),
-  };
+  // The code is returned once and never stored.
+  return { inviteId: invite.id, token: code, expiresAtMillis: expiresAt.toMillis() };
 });
 
 export const revokeInvite = onCall(options, async (request) => {
@@ -91,14 +85,11 @@ async function guarded<T>(request: CallableRequest, run: (uid: string) => Promis
   }
 }
 
-function checkInvite(parsed: ParsedToken, room: DocumentSnapshot, invite: DocumentSnapshot): void {
+function checkInvite(room: DocumentSnapshot, invite: DocumentSnapshot): void {
   if (!room.exists || !invite.exists) {
     throw fail("INVITE_INVALID", "This invitation is not valid.");
   }
   const data = invite.data()!;
-  if (!hashesMatch(data.tokenHash, hashSecret(parsed.secret))) {
-    throw fail("INVITE_INVALID", "This invitation is not valid.");
-  }
   if (data.revokedAt) throw fail("INVITE_REVOKED", "This invitation was cancelled by the host.");
   if ((data.expiresAt as Timestamp).toMillis() <= Date.now()) {
     throw fail("INVITE_EXPIRED", "This invitation has expired.");
@@ -108,21 +99,23 @@ function checkInvite(parsed: ParsedToken, room: DocumentSnapshot, invite: Docume
   }
 }
 
-function requireToken(value: unknown): ParsedToken {
-  const parsed = parseToken(value);
-  if (!parsed) throw fail("INVITE_INVALID", "This invitation is not valid.");
-  return parsed;
+/** The room and invite a typed code stands for. */
+async function lookUp(value: unknown): Promise<{ roomId: string; inviteId: string }> {
+  const code = parseCode(value);
+  const found = code ? (await codeRef(hashCode(code)).get()).data() : undefined;
+  if (!found) throw fail("INVITE_INVALID", "This invitation is not valid.");
+  return { roomId: found.roomId as string, inviteId: found.inviteId as string };
 }
 
 export const previewInvite = onCall(options, (request) =>
   guarded(request, async (uid) => {
-    const parsed = requireToken(request.data?.token);
+    const parsed = await lookUp(request.data?.token);
     const [roomSnap, inviteSnap, memberSnap] = await Promise.all([
       roomRef(parsed.roomId).get(),
       inviteRef(parsed.roomId, parsed.inviteId).get(),
       memberRef(parsed.roomId, uid).get(),
     ]);
-    checkInvite(parsed, roomSnap, inviteSnap);
+    checkInvite(roomSnap, inviteSnap);
 
     const room = roomSnap.data()!;
     const hostSnap = await memberRef(parsed.roomId, room.hostUid as string).get();
@@ -140,7 +133,7 @@ export const previewInvite = onCall(options, (request) =>
 
 export const joinRoom = onCall(options, (request) =>
   guarded(request, async (uid) => {
-    const parsed = requireToken(request.data?.token);
+    const parsed = await lookUp(request.data?.token);
     const profile = profileOf(request);
     const { roomId, inviteId } = parsed;
 
@@ -151,7 +144,7 @@ export const joinRoom = onCall(options, (request) =>
         tx.get(inviteRef(roomId, inviteId)),
         tx.get(memberRef(roomId, uid)),
       ]);
-      checkInvite(parsed, roomSnap, inviteSnap);
+      checkInvite(roomSnap, inviteSnap);
 
       const previous = memberSnap.data();
       if (previous?.status === "active") {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/errors/failure.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../domain/invite_code.dart';
 import '../domain/room.dart';
 import 'rooms_providers.dart';
 
@@ -29,10 +30,12 @@ class _JoinRoomDialogState extends ConsumerState<_JoinRoomDialog> {
     super.dispose();
   }
 
+  String get _code => normalizeInviteCode(_token.text);
+
   Future<void> _check() async {
-    final token = _token.text.trim();
+    final token = _code;
     if (token.isEmpty) {
-      setState(() => _tokenError = 'Paste the invitation code.');
+      setState(() => _tokenError = 'Enter the invitation code.');
       return;
     }
     setState(() => _tokenError = null);
@@ -45,7 +48,7 @@ class _JoinRoomDialogState extends ConsumerState<_JoinRoomDialog> {
   Future<void> _join() async {
     final id = await ref
         .read(roomCommandsProvider.notifier)
-        .run((actions) => actions.joinRoom(_token.text.trim()));
+        .run((actions) => actions.joinRoom(_code));
     if (id != null && mounted) Navigator.of(context).pop(id);
   }
 
@@ -63,25 +66,32 @@ class _JoinRoomDialogState extends ConsumerState<_JoinRoomDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
-              controller: _token,
-              autocorrect: false,
-              enableSuggestions: false,
-              minLines: 1,
-              maxLines: 3,
-              onChanged: (_) => setState(() => _preview = null),
-              decoration: InputDecoration(
-                labelText: 'Invitation code',
-                errorText: _tokenError,
+            // Once a code is found, the room takes the field's place.
+            if (preview == null)
+              TextField(
+                controller: _token,
+                autofocus: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                textCapitalization: TextCapitalization.characters,
+                onSubmitted: (_) => _check(),
+                decoration: InputDecoration(
+                  labelText: 'Invitation code',
+                  hintText: '$inviteCodeLength characters',
+                  errorText: _tokenError,
+                ),
+              )
+            else
+              _PreviewCard(preview: preview),
+            if (preview != null &&
+                preview.isFull &&
+                !preview.alreadyMember) ...[
+              const SizedBox(height: AppSpacing.md),
+              const InfoBanner(
+                icon: Icons.block,
+                message: 'This room already has 6 members.',
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: 'Check code',
-              variant: AppButtonVariant.secondary,
-              isLoading: command.isLoading && preview == null,
-              onPressed: _check,
-            ),
+            ],
             if (command.hasError) ...[
               const SizedBox(height: AppSpacing.md),
               Text(
@@ -89,32 +99,24 @@ class _JoinRoomDialogState extends ConsumerState<_JoinRoomDialog> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
-            if (preview != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              _PreviewCard(preview: preview),
-              const SizedBox(height: AppSpacing.md),
-              if (preview.alreadyMember)
-                AppButton(
-                  label: 'Open room',
-                  onPressed: () => Navigator.of(context).pop(preview.roomId),
-                )
-              else if (preview.isFull)
-                const InfoBanner(
-                  icon: Icons.block,
-                  message: 'This room already has 6 members.',
-                )
-              else
-                AppButton(
-                  label: 'Join room',
-                  isLoading: command.isLoading,
-                  onPressed: _join,
-                ),
-            ],
-            AppButton(
-              label: 'Cancel',
-              variant: AppButtonVariant.text,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
+            const SizedBox(height: AppSpacing.md),
+            if (preview == null)
+              DialogActions(
+                confirmLabel: 'Check code',
+                isLoading: command.isLoading,
+                onConfirm: _check,
+              )
+            else if (preview.alreadyMember)
+              DialogActions(
+                confirmLabel: 'Open room',
+                onConfirm: () => Navigator.of(context).pop(preview.roomId),
+              )
+            else
+              DialogActions(
+                confirmLabel: 'Join room',
+                isLoading: command.isLoading,
+                onConfirm: preview.isFull ? null : _join,
+              ),
           ],
         ),
       ),

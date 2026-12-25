@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_surface">#182023</color>
+    <color name="widget_ink">#EDF2F3</color>
+    <color name="widget_muted">#A9B6BC</color>
+    <color name="widget_today">#17404C</color>
+    <color name="widget_primary">#86CBDD</color>
+    <color name="widget_priority_normal">#A3B2B9</color>
+    <color name="widget_priority_high">#F5B04C</color>
+    <color name="widget_priority_very_high">#FF9A90</color>
+</resources>

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-enum AppButtonVariant { primary, secondary, text }
+/// `danger` is a red outline, for leaving and signing out.
+enum AppButtonVariant { primary, secondary, danger, text }
 
 class AppButton extends StatelessWidget {
   const AppButton({
@@ -38,6 +39,14 @@ class AppButton extends StatelessWidget {
           ? OutlinedButton(onPressed: callback, child: child)
           : OutlinedButton.icon(
               onPressed: callback, icon: Icon(icon), label: child),
+      AppButtonVariant.danger => OutlinedButton.icon(
+          onPressed: callback,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+            side: BorderSide(color: Theme.of(context).colorScheme.error),
+          ),
+          icon: icon == null || isLoading ? null : Icon(icon),
+          label: child),
       AppButtonVariant.text => TextButton(onPressed: callback, child: child),
     };
     // Primary and secondary buttons fill the width they are given.

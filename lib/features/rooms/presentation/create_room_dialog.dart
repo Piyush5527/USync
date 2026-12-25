@@ -80,15 +80,10 @@ class _CreateRoomDialogState extends ConsumerState<_CreateRoomDialog> {
               ),
             ],
             const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: 'Create',
+            DialogActions(
+              confirmLabel: 'Create',
               isLoading: command.isLoading,
-              onPressed: _submit,
-            ),
-            AppButton(
-              label: 'Cancel',
-              variant: AppButtonVariant.text,
-              onPressed: () => Navigator.of(context).pop(),
+              onConfirm: _submit,
             ),
           ],
         ),

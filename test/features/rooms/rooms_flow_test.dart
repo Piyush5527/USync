@@ -9,6 +9,24 @@ Future<void> openRoomsTab(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> openRoomInfo(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Room info'));
+  await tester.pumpAndSettle();
+}
+
+/// A room opens on its chat; members and codes are one tap further.
+Future<void> openRoom(WidgetTester tester, String name) async {
+  await tester.tap(find.text(name));
+  await tester.pumpAndSettle();
+  await openRoomInfo(tester);
+}
+
+/// Create and join sit behind the three dots.
+Future<void> openRoomMenu(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Room options'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('empty rooms tab offers create and join', (tester) async {
     useTallScreen(tester);
@@ -17,6 +35,8 @@ void main() {
     await openRoomsTab(tester);
 
     expect(find.text('No rooms yet'), findsOneWidget);
+    expect(find.text('Create room'), findsNothing);
+    await openRoomMenu(tester);
     expect(find.text('Create room'), findsOneWidget);
     expect(find.text('Join with code'), findsOneWidget);
   });
@@ -27,12 +47,15 @@ void main() {
     await signIn(tester);
     await openRoomsTab(tester);
 
+    await openRoomMenu(tester);
     await tester.tap(find.text('Create room'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Room name'), 'Home');
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pumpAndSettle();
 
+    expect(find.text('No messages yet'), findsOneWidget);
+    await openRoomInfo(tester);
     expect(find.text('Home'), findsWidgets);
     expect(find.text('1 of 6 members'), findsOneWidget);
     expect(find.text('Demo User (you)'), findsOneWidget);
@@ -45,6 +68,7 @@ void main() {
     await signIn(tester);
     await openRoomsTab(tester);
 
+    await openRoomMenu(tester);
     await tester.tap(find.text('Create room'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
@@ -62,17 +86,24 @@ void main() {
     await signIn(tester);
     await openRoomsTab(tester);
 
-    await tester.tap(find.text('Home'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Create invitation code'));
+    await openRoom(tester, 'Home');
+    await tester.tap(find.byTooltip('Invite'));
     await tester.pumpAndSettle();
 
     expect(find.text('Invitation code'), findsOneWidget);
-    expect(find.textContaining('cannot be shown again'), findsOneWidget);
+    final code =
+        tester.widget<SelectableText>(find.byType(SelectableText)).data!;
     await tester.tap(find.widgetWithText(FilledButton, 'Done'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('used 0 times'), findsOneWidget);
+
+    // The same phone can show it again.
+    await tester.tap(find.text(code));
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectableText), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.textContaining('used 0 times'), findsNothing);
@@ -91,6 +122,7 @@ void main() {
     await signIn(tester);
     await openRoomsTab(tester);
 
+    await openRoomMenu(tester);
     await tester.tap(find.text('Join with code'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -101,14 +133,17 @@ void main() {
     expect(find.text('Family'), findsOneWidget);
     expect(find.text('Hosted by Hannah'), findsOneWidget);
     expect(find.text('1 of 6 members'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Check code'), findsNothing);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Join room'));
     await tester.pumpAndSettle();
+    await openRoomInfo(tester);
 
     expect(find.text('2 of 6 members'), findsOneWidget);
     expect(find.text('Demo User (you)'), findsOneWidget);
     // A member cannot see host-only controls.
-    expect(find.text('Create invitation code'), findsNothing);
+    expect(find.byTooltip('Invite'), findsNothing);
   });
 
   testWidgets('an invalid code shows an error and no preview', (tester) async {
@@ -117,6 +152,7 @@ void main() {
     await signIn(tester);
     await openRoomsTab(tester);
 
+    await openRoomMenu(tester);
     await tester.tap(find.text('Join with code'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -139,8 +175,7 @@ void main() {
     await tester.pumpWidget(buildTestApp(overrides: h.overrides));
     await signIn(tester);
     await openRoomsTab(tester);
-    await tester.tap(find.text('Home'));
-    await tester.pumpAndSettle();
+    await openRoom(tester, 'Home');
     expect(find.text('2 of 6 members'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Manage Bob'));
@@ -165,8 +200,7 @@ void main() {
     await tester.pumpWidget(buildTestApp(overrides: h.overrides));
     await signIn(tester);
     await openRoomsTab(tester);
-    await tester.tap(find.text('Home'));
-    await tester.pumpAndSettle();
+    await openRoom(tester, 'Home');
 
     await tester.tap(find.text('Leave room'));
     await tester.pumpAndSettle();
@@ -186,8 +220,7 @@ void main() {
     await tester.pumpWidget(buildTestApp(overrides: h.overrides));
     await signIn(tester);
     await openRoomsTab(tester);
-    await tester.tap(find.text('Home'));
-    await tester.pumpAndSettle();
+    await openRoom(tester, 'Home');
 
     await tester.tap(find.text('Leave room'));
     await tester.pumpAndSettle();

@@ -1,3 +1,9 @@
+export 'bottom_action.dart';
+export 'doodle_background.dart';
+export 'double_back_to_exit.dart';
+export 'slots_bar.dart';
+export 'month_calendar.dart';
+export 'dialog_actions.dart';
 export 'list_group.dart';
 export 'priority_mark.dart';
 export 'priority_picker.dart';

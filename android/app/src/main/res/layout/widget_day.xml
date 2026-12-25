@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/widget_day_number"
+        android:layout_width="22dp"
+        android:layout_height="20dp"
+        android:gravity="center"
+        android:textColor="@color/widget_ink"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/widget_day_dots"
+        android:layout_width="wrap_content"
+        android:layout_height="9dp"
+        android:includeFontPadding="false"
+        android:gravity="center"
+        android:textSize="7sp" />
+</LinearLayout>

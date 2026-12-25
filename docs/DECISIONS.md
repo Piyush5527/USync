@@ -186,6 +186,27 @@ The app follows the owner's "USync design system" artifact: https://claude.ai/ar
 - Differences kept on purpose: events still open in a dialog (the system says full screen); the logo and launcher icon stay blue (the system has no logo).
 - **Not built, because these are features the app does not have:** Today tab, notifications screen and bell, search, tasks with checkboxes and Done, place and "Remind me" fields, priority for occasions, room last message and unread counts.
 
+## Owner requests (2026-12-25)
+
+- **Light/dark:** Settings > Appearance: Phone (default), Light or Dark, saved on the phone.
+- **Invitation code:** 8 characters (no 0, O, 1, I), case, spaces and dashes ignored. Replaces the long token. Only its SHA-256 is stored, as `inviteCodes/{hash}`. 32^8 (about 10^12) codes; guessing is limited to 10 failures per account per 10 minutes. That limit is per account and not atomic, so it slows guessing rather than preventing it; consider App Check before release. **Codes made before the redeploy stop working.**
+- **Dialogs:** Cancel and the main button sit side by side. After a code is found the field is replaced by the room.
+- **Rooms:** tapping a room opens its chat; the title or info button opens members, codes and leave.
+- **Calendar:** first tab of the home screen. Dots: priority colour, or the main colour for occasions. Create on this tab starts on the chosen day.
+- **Home-screen widget:** month with dots and the next events (native Android, no new package). Shows event titles on the home screen; cleared on sign out. Follows the phone's light/dark setting, not the in-app choice. Refreshes when the app runs and every 30 minutes; events changed on another device appear after the app is next opened.
+- Widget colours are copied to `res/values*/widget_colors.xml`, the one exception to "colours live in app_colors".
+- **Shared room events: last**, after the other remaining work.
+
+## Room info, chat and back button (owner request, 2026-12-26)
+
+- Room info: member count card with a six-segment bar; invite is an icon at the top right (host only); Leave room and Sign out are red outlined buttons fixed at the bottom.
+- **Seeing a code again (owner choice):** the phone that made a code keeps it (`PrefsInviteCodeStore`, cleared on sign out). The server still stores only the hash, so other phones show "Made on another phone".
+- Chat looks like WhatsApp: own doodle wallpaper drawn in code, tailed bubbles, time and ticks inside, day chips, rounded composer. App colours are kept. Ticks: one = sent, two = read by some, two coloured = read by everyone. There is no "delivered" state.
+- High priority is a switch inside the message field (the design system's segmented picker above the field is no longer used in chat).
+- Back on a main tab or the sign-in screen needs two presses within 2.5 seconds.
+
+- 2026-12-26: Create room and Join with code moved from the bottom of the Rooms tab to a three-dot menu at its top right.
+
 ## 5. Conventions
 
 - Layers per feature: `domain` (entities, interfaces, use cases), `data` (storage, mappers, repository implementations), `presentation` (screens, providers, widgets).

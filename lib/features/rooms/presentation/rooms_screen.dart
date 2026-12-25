@@ -15,64 +15,58 @@ class RoomsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Rooms')),
-      body: Column(
-        children: [
-          Expanded(
-            child: AsyncValueView<List<RoomMembership>>(
-              value: ref.watch(myRoomsProvider),
-              onRetry: () => ref.invalidate(myRoomsProvider),
-              data: (rooms) => rooms.isEmpty
-                  ? const EmptyState(
-                      icon: Icons.groups_outlined,
-                      title: 'No rooms yet',
-                      message: 'Create a room for you and the people close to '
-                          'you, or join one with an invitation code.',
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      children: [
-                        ListGroup(
-                          indent: 56,
-                          children: [
-                            for (final room in rooms) _RoomCard(room: room),
-                          ],
-                        ),
-                      ],
-                    ),
+      appBar: AppBar(
+        title: const Text('Rooms'),
+        actions: [
+          PopupMenuButton<_RoomMenu>(
+            tooltip: 'Room options',
+            onSelected: (choice) => _open(
+              context,
+              switch (choice) {
+                _RoomMenu.create => showCreateRoomDialog(context),
+                _RoomMenu.join => showJoinRoomDialog(context),
+              },
             ),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: _RoomMenu.create,
+                child: Text('Create room'),
+              ),
+              PopupMenuItem(
+                value: _RoomMenu.join,
+                child: Text('Join with code'),
+              ),
+            ],
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
+        ],
+      ),
+      body: AsyncValueView<List<RoomMembership>>(
+        value: ref.watch(myRoomsProvider),
+        onRetry: () => ref.invalidate(myRoomsProvider),
+        data: (rooms) => rooms.isEmpty
+            ? const EmptyState(
+                icon: Icons.groups_outlined,
+                title: 'No rooms yet',
+                message: 'Tap the three dots at the top to create a room for '
+                    'the people close to you, or to join one with a code.',
+              )
+            : ListView(
+                padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
-                  Expanded(
-                    child: AppButton(
-                      label: 'Join with code',
-                      variant: AppButtonVariant.secondary,
-                      onPressed: () =>
-                          _open(context, showJoinRoomDialog(context)),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: AppButton(
-                      label: 'Create room',
-                      onPressed: () =>
-                          _open(context, showCreateRoomDialog(context)),
-                    ),
+                  ListGroup(
+                    indent: 56,
+                    children: [
+                      for (final room in rooms) _RoomCard(room: room),
+                    ],
                   ),
                 ],
               ),
-            ),
-          ),
-        ],
       ),
     );
   }
 }
+
+enum _RoomMenu { create, join }
 
 Future<void> _open(BuildContext context, Future<String?> dialog) async {
   final id = await dialog;

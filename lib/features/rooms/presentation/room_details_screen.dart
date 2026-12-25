@@ -19,11 +19,36 @@ class RoomDetailsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final room = ref.watch(roomProvider(roomId));
+    final value = ref.watch(roomProvider(roomId));
+    final room = value.valueOrNull;
+    final me = ref.watch(currentUserProvider);
+    final isHost = me != null && room?.hostUid == me.uid;
+    final busy = ref.watch(roomCommandsProvider).isLoading;
+
     return Scaffold(
-      appBar: AppBar(title: Text(room.valueOrNull?.name ?? 'Room')),
+      appBar: AppBar(
+        title: const Text('Room info'),
+        actions: [
+          if (room != null && isHost)
+            IconButton(
+              tooltip: 'Invite',
+              icon: const Icon(Icons.person_add_alt_1),
+              onPressed: busy ? null : () => _createInvite(context, ref, room),
+            ),
+        ],
+      ),
+      bottomNavigationBar: room == null
+          ? null
+          : BottomAction(
+              child: AppButton(
+                label: 'Leave room',
+                icon: Icons.logout,
+                variant: AppButtonVariant.danger,
+                onPressed: busy ? null : () => _leave(context, ref, room),
+              ),
+            ),
       body: AsyncValueView<Room?>(
-        value: room,
+        value: value,
         onRetry: () => ref.invalidate(roomProvider(roomId)),
         data: (room) => room == null
             ? const EmptyState(
@@ -43,84 +68,29 @@ String _date(BuildContext context, DateTime value) =>
 
 void _showFailure(BuildContext context, WidgetRef ref) {
   final error = ref.read(roomCommandsProvider).error;
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content:
-        Text(error == null ? 'Something went wrong.' : failureMessage(error)),
-  ));
+  AppToast.of(context)
+      .show(error == null ? 'Something went wrong.' : failureMessage(error));
 }
 
-class _RoomBody extends ConsumerWidget {
-  const _RoomBody({required this.room});
-
-  final Room room;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(currentUserProvider);
-    final isHost = me != null && room.hostUid == me.uid;
-    final busy = ref.watch(roomCommandsProvider).isLoading;
-
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      children: [
-        Text(room.name, style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: AppSpacing.sm),
-        AppBadge(
-          label: '${room.memberCount} of $maxRoomMembers members',
-          icon: Icons.group_outlined,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        AppButton(
-          label: 'Messages',
-          icon: Icons.chat_bubble_outline,
-          onPressed: () => context.push('/rooms/${room.id}/chat'),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        const SectionHeader('Members'),
-        const SizedBox(height: AppSpacing.sm),
-        _Members(room: room, myUid: me?.uid, isHost: isHost),
-        if (isHost) ...[
-          const SizedBox(height: AppSpacing.lg),
-          const SectionHeader('Invitation codes'),
-          const SizedBox(height: AppSpacing.sm),
-          const InfoBanner(
-            message: 'Anyone with a code can join until it expires (7 days) or '
-                'you cancel it. A code is shown only once, when you create it.',
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppButton(
-            label: 'Create invitation code',
-            icon: Icons.add_link,
-            isLoading: busy,
-            onPressed: () => _createInvite(context, ref),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _Invites(roomId: room.id),
-        ],
-        const SizedBox(height: AppSpacing.xl),
-        AppButton(
-          label: 'Leave room',
-          icon: Icons.logout,
-          variant: AppButtonVariant.secondary,
-          onPressed: busy ? null : () => _leave(context, ref),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        const InfoBanner(
-          message: 'Leaving removes your access to this room. Your personal '
-              'events are not affected.',
-        ),
-      ],
-    );
+Future<void> _createInvite(
+    BuildContext context, WidgetRef ref, Room room) async {
+  if (room.memberCount >= maxRoomMembers) {
+    return AppToast.of(context).show('This room is full.');
   }
+  final codes = ref.read(inviteCodeStoreProvider);
+  final invite = await ref
+      .read(roomCommandsProvider.notifier)
+      .run((actions) => actions.createInvite(room.id));
+  if (invite != null) {
+    await codes.save(invite.inviteId, invite.token, invite.expiresAt);
+  }
+  if (!context.mounted) return;
+  if (invite == null) return _showFailure(context, ref);
+  await _showCode(context, invite.token, invite.expiresAt);
+}
 
-  Future<void> _createInvite(BuildContext context, WidgetRef ref) async {
-    final invite = await ref
-        .read(roomCommandsProvider.notifier)
-        .run((actions) => actions.createInvite(room.id));
-    if (!context.mounted) return;
-    if (invite == null) return _showFailure(context, ref);
-
-    await showDialog<void>(
+Future<void> _showCode(BuildContext context, String code, DateTime expiresAt) =>
+    showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Invitation code'),
@@ -129,20 +99,23 @@ class _RoomBody extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SelectableText(
-              invite.token,
-              style: const TextStyle(fontFamily: 'monospace'),
+              code,
+              style: Theme.of(dialogContext)
+                  .textTheme
+                  .headlineSmall
+                  ?.copyWith(letterSpacing: 4),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              'Expires on ${_date(dialogContext, invite.expiresAt)}. Copy it '
-              'now: it cannot be shown again.',
+              'Anyone with this code can join until '
+              '${_date(dialogContext, expiresAt)}, unless you cancel it.',
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: invite.token));
+              await Clipboard.setData(ClipboardData(text: code));
               if (dialogContext.mounted) {
                 AppToast.of(dialogContext).show('Code copied');
               }
@@ -157,29 +130,95 @@ class _RoomBody extends ConsumerWidget {
         ],
       ),
     );
+
+Future<void> _leave(BuildContext context, WidgetRef ref, Room room) async {
+  final confirmed = await showConfirmDialog(
+    context,
+    title: 'Leave "${room.name}"?',
+    message: 'You will lose access to this room. Your personal events are '
+        'not affected.',
+    confirmLabel: 'Leave',
+  );
+  if (!confirmed || !context.mounted) return;
+
+  final router = GoRouter.of(context);
+  final toast = AppToast.of(context);
+  final done = await ref
+      .read(roomCommandsProvider.notifier)
+      .runVoid((actions) => actions.leaveRoom(room.id));
+  if (!context.mounted) return;
+  if (done) {
+    router.go('/rooms');
+    toast.show('You left the room');
+  } else {
+    _showFailure(context, ref);
   }
+}
 
-  Future<void> _leave(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Leave "${room.name}"?',
-      message: 'You will lose access to this room.',
-      confirmLabel: 'Leave',
+class _RoomBody extends ConsumerWidget {
+  const _RoomBody({required this.room});
+
+  final Room room;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(currentUserProvider);
+    final isHost = me != null && room.hostUid == me.uid;
+
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      children: [
+        Text(room.name, style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: AppSpacing.md),
+        _Capacity(count: room.memberCount),
+        const SizedBox(height: AppSpacing.lg),
+        const SectionHeader('Members'),
+        const SizedBox(height: AppSpacing.sm),
+        _Members(room: room, myUid: me?.uid, isHost: isHost),
+        if (isHost) _Invites(roomId: room.id),
+      ],
     );
-    if (!confirmed || !context.mounted) return;
+  }
+}
 
-    final router = GoRouter.of(context);
-    final toast = AppToast.of(context);
-    final done = await ref
-        .read(roomCommandsProvider.notifier)
-        .runVoid((actions) => actions.leaveRoom(room.id));
-    if (!context.mounted) return;
-    if (done) {
-      router.go('/rooms');
-      toast.show('You left the room');
-    } else {
-      _showFailure(context, ref);
-    }
+/// How many have joined and how many places are left.
+class _Capacity extends StatelessWidget {
+  const _Capacity({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final left = maxRoomMembers - count;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.group_outlined,
+                  size: 28, color: theme.colorScheme.primary),
+              const SizedBox(width: AppSpacing.sm),
+              Text('$count of $maxRoomMembers members',
+                  style: theme.textTheme.titleLarge),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SlotsBar(filled: count, total: maxRoomMembers),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            switch (left) {
+              <= 0 => 'The room is full.',
+              1 => '1 place left',
+              _ => '$left places left',
+            },
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -196,9 +235,10 @@ class _Members extends ConsumerWidget {
     return AsyncValueView<List<RoomMember>>(
       value: ref.watch(roomMembersProvider(room.id)),
       onRetry: () => ref.invalidate(roomMembersProvider(room.id)),
-      data: (members) => Column(
+      data: (members) => ListGroup(
+        indent: 72,
         children: [
-          for (final member in members) ...[
+          for (final member in members)
             MemberTile(
               member: member,
               isMe: member.uid == myUid,
@@ -206,8 +246,6 @@ class _Members extends ConsumerWidget {
                   ? (action) => _handle(context, ref, member, action)
                   : null,
             ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
         ],
       ),
     );
@@ -254,32 +292,50 @@ class _Invites extends ConsumerWidget {
         ref.watch(roomInvitesProvider(roomId)).valueOrNull ?? const [];
     final active = invites.where((i) => i.isActiveAt(now)).toList();
     if (active.isEmpty) return const SizedBox.shrink();
+    final codes = ref.watch(inviteCodeStoreProvider);
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final invite in active)
-          AppCard(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Expires ${_date(context, invite.expiresAt)} · '
-                    'used ${invite.useCount} ${invite.useCount == 1 ? 'time' : 'times'}',
-                  ),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    final done = await ref
-                        .read(roomCommandsProvider.notifier)
-                        .runVoid((a) => a.revokeInvite(roomId, invite.id));
-                    if (!done && context.mounted) _showFailure(context, ref);
-                  },
-                  child: const Text('Cancel'),
-                ),
-              ],
-            ),
-          ),
+        const SizedBox(height: AppSpacing.lg),
+        const SectionHeader('Invitation codes'),
+        const SizedBox(height: AppSpacing.sm),
+        ListGroup(
+          children: [
+            for (final invite in active)
+              _row(context, ref, invite, codes.codeFor(invite.id)),
+          ],
+        ),
       ],
+    );
+  }
+
+  /// Tap to see the code again, if this phone made it.
+  Widget _row(
+    BuildContext context,
+    WidgetRef ref,
+    InviteSummary invite,
+    String? code,
+  ) {
+    final uses = invite.useCount == 1 ? 'time' : 'times';
+    return ListTile(
+      onTap: code == null
+          ? null
+          : () => _showCode(context, code, invite.expiresAt),
+      title: Text(code ?? 'Made on another phone'),
+      subtitle: Text('Expires ${_date(context, invite.expiresAt)} · '
+          'used ${invite.useCount} $uses'),
+      trailing: TextButton(
+        onPressed: () async {
+          final store = ref.read(inviteCodeStoreProvider);
+          final done = await ref
+              .read(roomCommandsProvider.notifier)
+              .runVoid((a) => a.revokeInvite(roomId, invite.id));
+          if (done) await store.remove(invite.id);
+          if (!done && context.mounted) _showFailure(context, ref);
+        },
+        child: const Text('Cancel'),
+      ),
     );
   }
 }

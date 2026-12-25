@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math';
 
 import '../../../core/time/clock.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../auth/domain/auth_repository.dart';
+import '../domain/invite_code.dart';
 import '../domain/room.dart';
 import '../domain/room_actions.dart';
 import '../domain/room_failure.dart';
@@ -187,12 +189,12 @@ class InMemoryRoomService implements RoomRepository, RoomActions {
     final room = _hostedRoom(roomId);
     final now = _clock.now();
     final invite =
-        _Invite(_ids.next(), _ids.next(), now, now.add(inviteLifetime));
+        _Invite(_ids.next(), _newCode(), now, now.add(inviteLifetime));
     room.invites[invite.id] = invite;
     _notify();
     return NewInvite(
       inviteId: invite.id,
-      token: '${room.id}.${invite.id}.${invite.secret}',
+      token: invite.secret,
       expiresAt: invite.expiresAt,
     );
   }
@@ -206,14 +208,22 @@ class InMemoryRoomService implements RoomRepository, RoomActions {
     _notify();
   }
 
+  static final _random = Random.secure();
+
+  String _newCode() => [
+        for (var i = 0; i < inviteCodeLength; i++)
+          inviteCodeAlphabet[_random.nextInt(inviteCodeAlphabet.length)],
+      ].join();
+
   ({_Room room, _Invite invite}) _checkToken(String token) {
-    final parts = token.trim().split('.');
-    if (parts.length != 3) throw RoomFailure(RoomErrorCode.inviteInvalid);
-    final room = _rooms[parts[0]];
-    final invite = room?.invites[parts[1]];
-    if (room == null || invite == null || invite.secret != parts[2]) {
-      throw RoomFailure(RoomErrorCode.inviteInvalid);
-    }
+    final code = normalizeInviteCode(token);
+    final found = [
+      for (final room in _rooms.values)
+        for (final invite in room.invites.values)
+          if (invite.secret == code) (room: room, invite: invite),
+    ].firstOrNull;
+    if (found == null) throw RoomFailure(RoomErrorCode.inviteInvalid);
+    final (:room, :invite) = found;
     if (invite.revoked) throw RoomFailure(RoomErrorCode.inviteRevoked);
     if (!invite.expiresAt.isAfter(_clock.now())) {
       throw RoomFailure(RoomErrorCode.inviteExpired);

@@ -61,7 +61,7 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
     if (!mounted || user == null) return;
     final router = ref.read(routerProvider);
     if (tap.roomId != null) {
-      router.push('/rooms/${tap.roomId}/chat');
+      router.push('/rooms/${tap.roomId}');
       return;
     }
     // An alarm that has stopped ringing opens the event instead.

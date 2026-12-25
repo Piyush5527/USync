@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'theme/app_theme.dart';
+import 'theme/theme_mode_store.dart';
 
 import '../core/logging/app_logger.dart';
 import '../core/time/clock.dart';
@@ -14,9 +16,11 @@ import '../features/events/data/event_repository_impl.dart';
 import '../features/events/domain/event_repository.dart';
 import '../features/events/domain/event_use_cases.dart';
 import '../features/events/domain/event_validator.dart';
+import '../features/home_widget/domain/home_widget_service.dart';
 import '../features/messages/data/in_memory_message_repository.dart';
 import '../features/messages/domain/message_repository.dart';
 import '../features/rooms/data/in_memory_room_service.dart';
+import '../features/rooms/domain/invite_code_store.dart';
 import '../features/rooms/domain/room_actions.dart';
 import '../features/rooms/domain/room_repository.dart';
 import '../features/reminders/domain/reminder_scheduler.dart';
@@ -76,6 +80,28 @@ final messageRepositoryProvider = Provider<MessageRepository>(
 );
 
 final pushServiceProvider = Provider<PushService>((ref) => NoopPushService());
+
+final inviteCodeStoreProvider =
+    Provider<InviteCodeStore>((ref) => InMemoryInviteCodeStore());
+
+final homeWidgetServiceProvider =
+    Provider<HomeWidgetService>((ref) => const NoopHomeWidgetService());
+
+final themeModeStoreProvider =
+    Provider<ThemeModeStore>((ref) => InMemoryThemeModeStore());
+
+final themeModeProvider =
+    NotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);
+
+class ThemeModeController extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() => ref.watch(themeModeStoreProvider).load();
+
+  Future<void> set(ThemeMode mode) async {
+    state = mode;
+    await ref.read(themeModeStoreProvider).save(mode);
+  }
+}
 
 /// Set in `main()`; null keeps the platform font.
 final fontProvider = Provider<FontBuilder?>((ref) => null);
