@@ -21,6 +21,7 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync>
     with WidgetsBindingObserver {
   Future<void> _queue = Future.value();
   List<Event>? _events;
+  bool _updateQueued = false;
 
   @override
   void initState() {
@@ -40,15 +41,21 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync>
     if (state == AppLifecycleState.resumed) _update();
   }
 
+  /// Many quick changes, such as a calendar sync, redraw the widget once.
   void _update() {
-    final events = _events;
-    if (events == null) return;
-    final zones = ref.read(timeZoneServiceProvider);
-    final today =
-        zones.toWallTime(ref.read(clockProvider).now(), zones.deviceZoneId);
-    _enqueue(() => ref
-        .read(homeWidgetServiceProvider)
-        .update(buildWidgetPayload(events, today.date, zones)));
+    if (_updateQueued) return;
+    _updateQueued = true;
+    _enqueue(() async {
+      _updateQueued = false;
+      final events = _events;
+      if (events == null) return;
+      final zones = ref.read(timeZoneServiceProvider);
+      final today =
+          zones.toWallTime(ref.read(clockProvider).now(), zones.deviceZoneId);
+      await ref
+          .read(homeWidgetServiceProvider)
+          .update(buildWidgetPayload(events, today.date, zones));
+    });
   }
 
   /// One change at a time, so a sign-out cannot be overtaken by an update.

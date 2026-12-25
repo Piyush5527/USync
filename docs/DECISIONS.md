@@ -11,7 +11,8 @@ Living log of what was built, decisions made, and the current state of the codeb
 | M3 Rooms and membership | Code complete in the app and the backend, functions deployed 2026-12-21; **create and join confirmed on a device 2026-12-22** (other room actions not yet reported). Create room, invitation codes, join, leave, remove member, transfer host, 6-member cap, several rooms per user. Needs the Cloud Functions deployed (Blaze plan) before it works against Firebase; in demo mode it runs on a local copy of the rules. |
 | M4 Notifications | Part 1 done 2026-12-23: Normal and High reminders for personal events. Part 2 (Very High full-screen alarm) built 2026-12-23. **Owner confirmed 2026-12-23: the Very High alarm works with the phone locked and the app removed from the background, and email/password sign-in works.** High repeats, Done and the stop after five also confirmed. Not yet tested: alarm timeout, silent mode, reboot. |
 | M6 Messages | Built 2026-12-23, **not yet deployed or tried on a device.** One chat per room, Normal/High, read receipts, push notifications. |
-| M5, M7 | Not started. |
+| M5 Calendar sync | Built 2026-12-26 and tested against a pretend calendar. **Not yet tried against Google**; needs the console setup in `GOOGLE_CALENDAR_SYNC.md` §12. |
+| M7 | Not started. |
 
 Verification status:
 
@@ -207,6 +208,21 @@ The app follows the owner's "USync design system" artifact: https://claude.ai/ar
 
 - 2026-12-26: Create room and Join with code moved from the bottom of the Rooms tab to a three-dot menu at its top right.
 
+## Google Calendar sync (M5, owner approved 2026-12-26)
+
+Owner accepted these: the user picks one calendar; copies go both ways (events and occasions); window is 1 month back and 12 ahead; newest change wins; deleting on one side deletes on the other; Google events arrive as Normal priority; sync runs when the app opens (at most every 5 minutes) and from "Sync now".
+
+Defaults chosen while building:
+
+- **On the phone only.** No server, no stored tokens, no Firestore rules change. The connection and a fingerprint per synced event are kept in app storage.
+- Scopes: `calendar.events` and `calendar.calendarlist.readonly`. Only calendars the account can write to are offered.
+- Each sync reads the whole window instead of using Google's sync tokens, which cannot be limited to a date range. Simple, and enough for a personal calendar.
+- No duplicates: a USync event is inserted with an id made from its own id; a Google event is saved as `gcal_<google id>`. A second phone or a reinstall finds the same pairs.
+- Only title, description and time are synced. Priority and category stay in USync.
+- A conflict is when both sides changed those values since the last sync; a priority change alone does not count. A deletion beats an edit.
+- Occasions become one yearly Google series. Repeating Google events arrive as separate dated events.
+- Disconnect revokes access and deletes nothing on either side. Changing calendar leaves the old copies where they are.
+
 ## 5. Conventions
 
 - Layers per feature: `domain` (entities, interfaces, use cases), `data` (storage, mappers, repository implementations), `presentation` (screens, providers, widgets).
@@ -235,6 +251,8 @@ Caret ranges; resolved versions are in `pubspec.lock`. Checked for API 24 suppor
 | `cloud_firestore` | App data and offline cache | Yes | Flutter's `minSdk` (24) | BSD-3 |
 | `google_sign_in` | Native Google account picker (Credential Manager) | Yes | 24 | BSD-3 |
 | `cloud_functions` | Calls the room Cloud Functions | Yes | Flutter's `minSdk` (24) | BSD-3 |
+| `google_sign_in_platform_interface` | Calendar consent and tokens for a chosen account (already used by `google_sign_in`) | No | n/a | BSD-3 |
+| `http` | Google Calendar REST calls; lighter than `googleapis` | No | n/a | BSD-3 |
 
 `functions/` has its own npm dependencies (not part of the app): `firebase-admin` ^14.6.0, `firebase-functions` ^7.4.0, `typescript` ^7.0.2, `@types/node`. `functions/package-lock.json` must only point at `registry.npmjs.org`: Cloud Build cannot reach a private registry, and a lockfile with private URLs makes `npm install` crash there ("Exit handler never called"). Install with `npm install --engine-strict=false --registry=https://registry.npmjs.org/` and check `grep -c` of your private host in the lockfile is 0 before deploying.
 
@@ -276,7 +294,11 @@ firebase deploy --only functions,firestore:rules --project usync-bf679
 
 ## 9. Known limitations
 
-- Events are never sent to Google Calendar (sync is M5, not built). Nothing in the app reads or writes Google Calendar yet.
+- Calendar sync has not been run against Google or on a device.
+- Calendar sync only happens while the app is open: a change made in Google does not reach reminders or the widget until then.
+- An imported event can be reminded twice, by Google Calendar and by USync.
+- Multi-day Google events show on their first day only.
+- Some Google entries, such as contact birthdays, may refuse changes; they are counted as "could not be synced".
 - Edit, delete, restart persistence and offline behavior of Firestore events have not been checked on a device.
 - **No security tests for the Firestore rules** (D17). Nothing automated proves that one user cannot read or write another user's data, or that the field validation works. The only related test is a unit test on the local (demo) repository, which checks per-user separation of the on-device store, not Firestore. Rules written without tests can also contain syntax or logic errors that only show up when they are deployed.
 - The profile has no `preferences.timeZone` yet.

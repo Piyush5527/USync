@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/time/calendar_date.dart';
 
+/// Ids of events that came from Google Calendar start with this.
+const googleEventPrefix = 'gcal_';
+
 enum EventCategory { occasion, event }
 
 enum EventPriority { normal, high, veryHigh }
@@ -100,6 +103,8 @@ class Event {
   final DateTime? deletedAt;
 
   bool get isDeleted => deletedAt != null;
+
+  bool get isFromGoogle => id.startsWith(googleEventPrefix);
 
   bool get isRecurring => recurrence != null;
 

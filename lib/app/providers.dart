@@ -11,6 +11,10 @@ import '../core/time/time_zone_service.dart';
 import '../core/utils/id_generator.dart';
 import '../features/auth/data/demo_auth_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
+import '../features/calendar_sync/data/in_memory_calendar.dart';
+import '../features/calendar_sync/domain/calendar_api.dart';
+import '../features/calendar_sync/domain/calendar_sync_engine.dart';
+import '../features/calendar_sync/domain/calendar_sync_store.dart';
 import '../features/events/data/event_local_data_source.dart';
 import '../features/events/data/event_repository_impl.dart';
 import '../features/events/domain/event_repository.dart';
@@ -61,6 +65,24 @@ final roomRepositoryProvider = Provider<RoomRepository>(
 
 final roomActionsProvider = Provider<RoomActions>(
   (ref) => ref.watch(_demoRoomServiceProvider),
+);
+
+/// A pretend calendar until Firebase mode supplies Google's.
+final calendarAuthProvider = Provider<CalendarAuth>(
+  (ref) => InMemoryCalendar(clock: ref.watch(clockProvider)),
+);
+
+final calendarSyncStoreProvider =
+    Provider<CalendarSyncStore>((ref) => InMemoryCalendarSyncStore());
+
+final calendarSyncEngineProvider = Provider<CalendarSyncEngine>(
+  (ref) => CalendarSyncEngine(
+    events: ref.watch(eventRepositoryProvider),
+    store: ref.watch(calendarSyncStoreProvider),
+    clock: ref.watch(clockProvider),
+    zones: ref.watch(timeZoneServiceProvider),
+    logger: ref.watch(loggerProvider),
+  ),
 );
 
 /// Overridden in `main()` with the device implementations.

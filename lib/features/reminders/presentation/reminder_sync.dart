@@ -28,6 +28,7 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
   StreamSubscription<ReminderTap>? _taps;
   Future<void> _queue = Future.value();
   List<Event>? _events;
+  bool _syncQueued = false;
 
   @override
   void initState() {
@@ -84,19 +85,24 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
     }
   }
 
-  void _sync() => _enqueue(() async {
-        final events = _events;
-        if (events == null) return;
-        final acknowledged =
-            await ref.read(acknowledgementStoreProvider).load();
-        await ref.read(reminderSchedulerProvider).replaceAll(planReminders(
-              events,
-              ref.read(clockProvider).now(),
-              ref.read(timeZoneServiceProvider),
-              acknowledged: acknowledged,
-              fullScreenAlarms: ref.read(fullScreenAlarmsProvider),
-            ));
-      });
+  /// Many quick changes, such as a calendar sync, are scheduled once.
+  void _sync() {
+    if (_syncQueued) return;
+    _syncQueued = true;
+    _enqueue(() async {
+      _syncQueued = false;
+      final events = _events;
+      if (events == null) return;
+      final acknowledged = await ref.read(acknowledgementStoreProvider).load();
+      await ref.read(reminderSchedulerProvider).replaceAll(planReminders(
+            events,
+            ref.read(clockProvider).now(),
+            ref.read(timeZoneServiceProvider),
+            acknowledged: acknowledged,
+            fullScreenAlarms: ref.read(fullScreenAlarmsProvider),
+          ));
+    });
+  }
 
   /// One scheduler change at a time.
   void _enqueue(Future<void> Function() task) {

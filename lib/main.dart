@@ -12,6 +12,7 @@ import 'app/theme/theme_mode_store.dart';
 import 'core/logging/app_logger.dart';
 import 'core/time/clock.dart';
 import 'core/time/time_zone_service.dart';
+import 'features/calendar_sync/data/prefs_calendar_sync_store.dart';
 import 'features/home_widget/data/android_home_widget_service.dart';
 import 'features/messages/data/fcm_push_service.dart';
 import 'features/reminders/data/local_notification_scheduler.dart';
@@ -39,6 +40,8 @@ Future<void> main() async {
         themeModeStoreProvider.overrideWithValue(PrefsThemeModeStore(prefs)),
         inviteCodeStoreProvider.overrideWithValue(
             PrefsInviteCodeStore(prefs, const SystemClock())),
+        calendarSyncStoreProvider
+            .overrideWithValue(PrefsCalendarSyncStore(prefs)),
         homeWidgetServiceProvider
             .overrideWithValue(const AndroidHomeWidgetService()),
         fontProvider.overrideWithValue(GoogleFonts.hankenGroteskTextTheme),

@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../calendar_sync/presentation/calendar_settings_section.dart';
 import '../../reminders/presentation/reminder_settings_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -79,6 +80,12 @@ class SettingsScreen extends ConsumerWidget {
             title: 'Reminders',
             icon: Icons.notifications_outlined,
             children: [ReminderSettingsSection()],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          const AppAccordion(
+            title: 'Google Calendar',
+            icon: Icons.sync,
+            children: [CalendarSettingsSection()],
           ),
           const SizedBox(height: AppSpacing.sm),
           AppAccordion(

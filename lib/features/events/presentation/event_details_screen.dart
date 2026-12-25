@@ -6,6 +6,7 @@ import '../../../app/providers.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/errors/failure.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../calendar_sync/presentation/calendar_sync_providers.dart';
 import '../domain/event.dart';
 import '../../reminders/domain/reminder_planner.dart';
 import 'event_form_screen.dart';
@@ -59,7 +60,10 @@ class EventDetailsScreen extends ConsumerWidget {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Delete "${event.title}"?',
-      message: 'This removes it from your events.',
+      message: ref.read(calendarSyncProvider).connection == null
+          ? 'This removes it from your events.'
+          : 'This removes it from your events and, at the next sync, from '
+              'Google Calendar.',
       confirmLabel: 'Delete',
     );
     if (!confirmed || !context.mounted) return;
@@ -120,6 +124,9 @@ class _Details extends ConsumerWidget {
             if (event.isRecurring)
               const AppBadge(label: 'Every year', icon: Icons.repeat),
             if (priority != null) PriorityBadge(priority),
+            if (event.isFromGoogle)
+              const AppBadge(
+                  label: 'From Google Calendar', icon: Icons.cloud_outlined),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),

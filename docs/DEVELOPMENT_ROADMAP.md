@@ -127,9 +127,9 @@ Track decisions here with status, owner, and date. Resolved decisions and defaul
 - [x] Host departure and ownership transfer: the host must transfer before leaving; a sole host leaving closes the room (2026-12-14, product owner; `DECISIONS.md` D20).
 - [x] Invite token expiry and usage policy: multi-use, 7 days, revocable by the host (2026-12-14, product owner; D19).
 - [x] Room member visibility: name and photo only, no email (2026-12-14, product owner; D21).
-- [ ] Calendar selection defaults and read-only/import policy.
+- [x] Calendar selection defaults and read-only/import policy: the user picks one writable calendar (2026-12-26).
 - [ ] Shared event calendar fan-out policy.
-- [ ] Calendar conflict resolution policy.
+- [x] Calendar conflict resolution policy: newest change wins, deletion beats edit (2026-12-26).
 - [ ] Account deletion and retention policy.
 - [ ] Launch geography and applicable privacy/legal requirements.
 

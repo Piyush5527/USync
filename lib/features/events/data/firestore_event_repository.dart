@@ -37,6 +37,19 @@ class FirestoreEventRepository implements EventRepository {
   }
 
   @override
+  Future<List<Event>> allEvents(String uid) async {
+    // The server, so an empty offline cache is never taken as the truth.
+    try {
+      final snapshot =
+          await _events(uid).get(const GetOptions(source: Source.server));
+      return _decodeAll(snapshot);
+    } on FirebaseException catch (e) {
+      _logger.error('events.read_failed', e);
+      throw _toFailure(e);
+    }
+  }
+
+  @override
   Future<void> save(String uid, Event event) => _commit(
       _events(uid).doc(event.id).set(FirestoreEventCodec.encode(event)));
 

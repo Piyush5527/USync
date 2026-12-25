@@ -102,3 +102,12 @@ Show a sync state such as `Synced`, `Syncing`, `Needs attention`, or `Not connec
 - Delete in either system and verify agreed deletion policy.
 - Revoke Calendar access and verify app handles it without crashing or losing local data.
 - Test recurring events, exceptions, all-day events, time zones, and DST boundaries.
+
+## 11. As built (2026-12-26)
+The open points above are settled in `DECISIONS.md`, "Google Calendar sync". In short: one chosen calendar, both directions, 1 month back to 12 ahead, newest change wins, deletions copied, sync on app open and on demand, all on the phone. Code is in `lib/features/calendar_sync/`. Shared room events (section 8) are not built.
+
+## 12. Google Cloud setup (project `usync-bf679`)
+1. APIs & Services > Library > **Google Calendar API** > Enable.
+2. Google Auth Platform > Data access > Add or remove scopes: `.../auth/calendar.events` and `.../auth/calendar.calendarlist.readonly`.
+3. Google Auth Platform > Audience: while the status is *Testing*, add each Google account as a test user. Google ends a test user's access after 7 days, so expect to reconnect weekly.
+4. Before a public release, submit the app for Google's verification of these scopes.

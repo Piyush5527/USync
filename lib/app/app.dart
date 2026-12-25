@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/calendar_sync/presentation/calendar_auto_sync.dart';
 import '../features/home_widget/presentation/home_widget_sync.dart';
 import '../features/reminders/presentation/reminder_sync.dart';
 import 'providers.dart';
@@ -18,7 +19,9 @@ class UsyncApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(font: ref.watch(fontProvider)),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
-      builder: (_, child) => ReminderSync(child: HomeWidgetSync(child: child!)),
+      builder: (_, child) => CalendarAutoSync(
+        child: ReminderSync(child: HomeWidgetSync(child: child!)),
+      ),
     );
   }
 }

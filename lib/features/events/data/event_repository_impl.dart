@@ -38,6 +38,9 @@ class EventRepositoryImpl implements EventRepository {
   }
 
   @override
+  Future<List<Event>> allEvents(String uid) async => [...await _load(uid)];
+
+  @override
   Future<void> save(String uid, Event event) async {
     final current = await _load(uid);
     final next = [
