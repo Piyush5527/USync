@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -92,6 +94,17 @@ class SettingsScreen extends ConsumerWidget {
             title: 'Date and time',
             icon: Icons.public,
             children: [Text('Device time zone: $zone')],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Card(
+            child: ListTile(
+              leading:
+                  Icon(Icons.info_outline, color: theme.colorScheme.primary),
+              title: const Text('About USync'),
+              subtitle: const Text('Privacy, terms and account'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.about),
+            ),
           ),
         ],
       ),

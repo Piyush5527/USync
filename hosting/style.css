@@ -1,0 +1,11 @@
+:root { color-scheme: light dark; --bg: #F4F7F8; --ink: #12191C; --muted: #4D5B62; --accent: #0B5B70; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0F1416; --ink: #EDF2F3; --muted: #A9B6BC; --accent: #86CBDD; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { line-height: 1.25; margin: 0 0 8px; }
+h2 { font-size: 1.15rem; margin: 32px 0 8px; }
+a { color: var(--accent); }
+.brand { font-weight: 700; }
+.brand a { text-decoration: none; }
+.date { color: var(--muted); }
+.links { margin-top: 48px; color: var(--muted); font-size: .9rem; }

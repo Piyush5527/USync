@@ -8,6 +8,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../core/config/backend_config.dart';
 import '../features/auth/data/firebase_auth_repository.dart';
 import '../features/auth/data/firestore_user_profile_repository.dart';
+import '../features/auth/data/functions_account_service.dart';
 import '../features/calendar_sync/data/google_calendar_auth.dart';
 import '../features/events/data/firestore_event_repository.dart';
 import '../features/messages/data/fcm_push_service.dart';
@@ -42,6 +43,12 @@ List<Override> firebaseOverrides() => [
       messageRepositoryProvider.overrideWith(
         (ref) => FirestoreMessageRepository(
           FirebaseFirestore.instance,
+          FirebaseFunctions.instanceFor(region: functionsRegion),
+          ref.watch(loggerProvider),
+        ),
+      ),
+      accountServiceProvider.overrideWith(
+        (ref) => FunctionsAccountService(
           FirebaseFunctions.instanceFor(region: functionsRegion),
           ref.watch(loggerProvider),
         ),

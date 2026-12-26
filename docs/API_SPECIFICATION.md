@@ -109,3 +109,6 @@ Suggested stable codes:
 - Prevent a sender from marking another recipient's message receipt as read.
 - Ensure notification jobs stop on member removal/leave.
 - Keep operational logs free of message text, OAuth tokens, invite tokens, and private event titles.
+
+## Account
+- `deleteAccount()` (callable, signed in): removes the caller's data and sign-in. See `DECISIONS.md`, "About and account deletion". Safe to call again after a failure.

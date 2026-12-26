@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/about/presentation/about_screen.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/welcome_screen.dart';
 import '../features/events/presentation/event_details_screen.dart';
@@ -20,6 +21,7 @@ abstract final class AppRoutes {
   static const events = '/events';
   static const settings = '/settings';
   static const rooms = '/rooms';
+  static const about = '/about';
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -55,6 +57,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootKey,
         builder: (_, state) =>
             AlarmScreen(reminderKey: state.pathParameters['key']!),
+      ),
+      GoRoute(
+        path: AppRoutes.about,
+        parentNavigatorKey: rootKey,
+        builder: (_, __) => const AboutScreen(),
       ),
       GoRoute(
         path: AppRoutes.splash,

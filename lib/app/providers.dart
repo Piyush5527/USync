@@ -9,7 +9,9 @@ import '../core/logging/app_logger.dart';
 import '../core/time/clock.dart';
 import '../core/time/time_zone_service.dart';
 import '../core/utils/id_generator.dart';
+import '../features/auth/data/demo_account_service.dart';
 import '../features/auth/data/demo_auth_repository.dart';
+import '../features/auth/domain/account_service.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/calendar_sync/data/in_memory_calendar.dart';
 import '../features/calendar_sync/domain/calendar_api.dart';
@@ -66,6 +68,9 @@ final roomRepositoryProvider = Provider<RoomRepository>(
 final roomActionsProvider = Provider<RoomActions>(
   (ref) => ref.watch(_demoRoomServiceProvider),
 );
+
+final accountServiceProvider =
+    Provider<AccountService>((ref) => DemoAccountService());
 
 /// A pretend calendar until Firebase mode supplies Google's.
 final calendarAuthProvider = Provider<CalendarAuth>(
