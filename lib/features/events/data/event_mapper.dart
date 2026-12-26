@@ -22,6 +22,9 @@ abstract final class EventMapper {
       'createdAt': e.createdAt.toIso8601String(),
       'updatedAt': e.updatedAt.toIso8601String(),
       'deletedAt': e.deletedAt?.toIso8601String(),
+      // Left out when not done, so older Firestore rules still accept it.
+      if (e.completedAt != null)
+        'completedAt': e.completedAt!.toIso8601String(),
     };
   }
 
@@ -36,6 +39,7 @@ abstract final class EventMapper {
           );
     final priority = json['priority'] as String?;
     final deletedAt = json['deletedAt'] as String?;
+    final completedAt = json['completedAt'] as String?;
     return Event(
       id: json['id'] as String,
       title: json['title'] as String,
@@ -49,6 +53,8 @@ abstract final class EventMapper {
       createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
       updatedAt: DateTime.parse(json['updatedAt'] as String).toUtc(),
       deletedAt: deletedAt == null ? null : DateTime.parse(deletedAt).toUtc(),
+      completedAt:
+          completedAt == null ? null : DateTime.parse(completedAt).toUtc(),
     );
   }
 

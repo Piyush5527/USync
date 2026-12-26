@@ -163,23 +163,31 @@ class _TasksTab extends ConsumerWidget {
               [for (final group in schedule.upcoming) ...group.items],
               today,
             ),
-            if (schedule.past.isNotEmpty) ...[
-              const SectionHeader('Past'),
-              const SizedBox(height: AppSpacing.sm),
-              ListGroup(
-                indent: 76,
-                children: [
-                  for (final event in schedule.past)
-                    EventCard(
-                      event: event,
-                      onTap: () => _openDetails(context, event),
-                    ),
-                ],
-              ),
-            ],
+            ..._flatList(context, 'Past', schedule.past),
+            ..._flatList(context, 'Done', schedule.done),
           ],
         );
       },
     );
   }
 }
+
+List<Widget> _flatList(
+        BuildContext context, String title, List<Event> events) =>
+    [
+      if (events.isNotEmpty) ...[
+        SectionHeader(title),
+        const SizedBox(height: AppSpacing.sm),
+        ListGroup(
+          indent: 76,
+          children: [
+            for (final event in events)
+              EventCard(
+                event: event,
+                onTap: () => _openDetails(context, event),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+      ],
+    ];

@@ -23,7 +23,11 @@ class DayGroup {
 
 @immutable
 class TaskSchedule {
-  const TaskSchedule({required this.upcoming, required this.past});
+  const TaskSchedule({
+    required this.upcoming,
+    required this.past,
+    this.done = const [],
+  });
 
   /// Grouped by day, soonest first.
   final List<DayGroup> upcoming;
@@ -31,7 +35,10 @@ class TaskSchedule {
   /// Most recent first, one flat list.
   final List<Event> past;
 
-  bool get isEmpty => upcoming.isEmpty && past.isEmpty;
+  /// Latest done first.
+  final List<Event> done;
+
+  bool get isEmpty => upcoming.isEmpty && past.isEmpty && done.isEmpty;
 }
 
 /// Occasions sorted by next occurrence.
@@ -57,8 +64,13 @@ TaskSchedule scheduleTasks(
 ) {
   final upcoming = <ScheduledEvent>[];
   final past = <Event>[];
+  final done = <Event>[];
   for (final event in events) {
     if (event.category != EventCategory.event) continue;
+    if (event.isDone) {
+      done.add(event);
+      continue;
+    }
     final next = nextOccurrence(event, now, zones);
     if (next == null) {
       past.add(event);
@@ -77,7 +89,8 @@ TaskSchedule scheduleTasks(
       groups.add(DayGroup(item.occurrence.date, [item]));
     }
   }
-  return TaskSchedule(upcoming: groups, past: past);
+  done.sort((a, b) => b.completedAt!.compareTo(a.completedAt!));
+  return TaskSchedule(upcoming: groups, past: past, done: done);
 }
 
 int _byOccurrence(ScheduledEvent a, ScheduledEvent b) {

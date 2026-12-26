@@ -288,6 +288,8 @@ class CalendarSyncEngine {
         createdBy: local.createdBy,
         createdAt: local.createdAt,
         updatedAt: _clock.now().toUtc(),
+        // A task moved in Google has to be done again.
+        completedAt: local.when == content.when ? local.completedAt : null,
       );
 
   /// A short stable fingerprint, so event text is not stored twice (FNV-1a).

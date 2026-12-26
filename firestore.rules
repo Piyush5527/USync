@@ -41,7 +41,7 @@ service cloud.firestore {
       return d.keys().hasOnly([
           'id', 'title', 'description', 'category', 'priority', 'allDay', 'date',
           'startAtUtc', 'timeZone', 'recurrenceRule', 'scope', 'createdBy',
-          'createdAt', 'updatedAt', 'deletedAt'])
+          'createdAt', 'updatedAt', 'deletedAt', 'completedAt'])
         && d.keys().hasAll([
           'id', 'title', 'category', 'allDay', 'scope', 'createdBy',
           'createdAt', 'updatedAt'])
@@ -56,7 +56,9 @@ service cloud.firestore {
         && validRecurrence(d)
         && d.createdAt is timestamp
         && d.updatedAt is timestamp
-        && (!('deletedAt' in d) || d.deletedAt == null || d.deletedAt is timestamp);
+        && (!('deletedAt' in d) || d.deletedAt == null || d.deletedAt is timestamp)
+        && (!('completedAt' in d) || d.completedAt == null
+            || (d.category == 'event' && d.completedAt is timestamp));
     }
 
     function validPriority(d) {

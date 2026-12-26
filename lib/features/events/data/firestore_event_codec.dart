@@ -12,11 +12,13 @@ abstract final class FirestoreEventCodec {
     'createdAt',
     'updatedAt',
     'deletedAt',
+    'completedAt',
   ];
 
   static JsonMap encode(Event event) {
     final json = EventMapper.toJson(event);
     for (final key in _timestampFields) {
+      if (!json.containsKey(key)) continue;
       final value = json[key] as String?;
       json[key] =
           value == null ? null : Timestamp.fromDate(DateTime.parse(value));

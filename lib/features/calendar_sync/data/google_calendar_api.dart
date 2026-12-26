@@ -266,7 +266,8 @@ class GoogleCalendarApi implements CalendarApi {
       }
       if (reason == 'accessNotConfigured') {
         throw const CalendarAuthFailure(
-            'Google Calendar is not turned on for this app yet.');
+            'The Google Calendar API is not enabled for this app. Enable it '
+            'in Google Cloud, then try again.');
       }
       if (busy) {
         throw const CalendarOfflineFailure(

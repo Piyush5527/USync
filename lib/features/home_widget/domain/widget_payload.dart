@@ -25,11 +25,13 @@ String buildWidgetPayload(
   final items = <Map<String, Object?>>[];
   for (final date in days.keys.toList()..sort()) {
     for (final entry in days[date]!) {
+      if (entry.event.isDone) continue;
       final startUtc = entry.occurrence.startUtc;
       final wall = startUtc == null
           ? null
           : zones.toWallTime(startUtc, zones.deviceZoneId);
       items.add({
+        'id': entry.event.id,
         'date': date.toIso(),
         'minutes': wall == null ? null : wall.hour * 60 + wall.minute,
         'title': entry.event.title,

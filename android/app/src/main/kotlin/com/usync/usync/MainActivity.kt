@@ -13,7 +13,14 @@ import io.flutter.plugin.common.MethodChannel
 
 /** Shows the app over the lock screen only while a Very High alarm is open. */
 class MainActivity : FlutterActivity() {
+    private var widgetChannel: MethodChannel? = null
+
+    /** A widget tap waiting for the app to take it. */
+    private var widgetAction: Map<String, Any>? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // A recreated activity still has the old intent: do not repeat it.
+        if (savedInstanceState == null) readWidgetAction(intent)
         super.onCreate(savedInstanceState)
         showIfAlarm(intent)
     }
@@ -21,6 +28,20 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         showIfAlarm(intent)
         super.onNewIntent(intent)
+        readWidgetAction(intent)
+        if (widgetAction != null) widgetChannel?.invokeMethod("actionArrived", null)
+    }
+
+    private fun readWidgetAction(intent: Intent?) {
+        val id = intent?.getStringExtra(WidgetData.EXTRA_EVENT) ?: return
+        // Reopening from recent apps replays the intent too.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            widgetAction = mapOf(
+                "eventId" to id,
+                "complete" to intent.getBooleanExtra(WidgetData.EXTRA_COMPLETE, false),
+            )
+        }
+        intent.removeExtra(WidgetData.EXTRA_EVENT)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -36,16 +57,21 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "usync/widget")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "update", "clear" -> {
-                        CalendarWidgetProvider.save(applicationContext, call.arguments as String?)
-                        result.success(null)
-                    }
-                    else -> result.notImplemented()
+        widgetChannel =
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "usync/widget")
+        widgetChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "update", "clear" -> {
+                    WidgetData.save(applicationContext, call.arguments as String?)
+                    result.success(null)
                 }
+                "takeAction" -> {
+                    result.success(widgetAction)
+                    widgetAction = null
+                }
+                else -> result.notImplemented()
             }
+        }
     }
 
     private fun canUseFullScreen(): Boolean =

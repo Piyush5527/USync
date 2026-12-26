@@ -50,6 +50,7 @@ users/{uid}/personalEvents/{eventId}
   createdAt
   updatedAt
   deletedAt
+  completedAt        # tasks only; absent until marked done
 
 rooms/{roomId}
   name

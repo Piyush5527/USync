@@ -87,6 +87,7 @@ class Event {
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
+    this.completedAt,
   });
 
   final String id;
@@ -102,7 +103,12 @@ class Event {
   final DateTime updatedAt;
   final DateTime? deletedAt;
 
+  /// When a task was marked done; occasions are never done.
+  final DateTime? completedAt;
+
   bool get isDeleted => deletedAt != null;
+
+  bool get isDone => completedAt != null;
 
   bool get isFromGoogle => id.startsWith(googleEventPrefix);
 
@@ -121,6 +127,24 @@ class Event {
         createdAt: createdAt,
         updatedAt: at,
         deletedAt: at,
+        completedAt: completedAt,
+      );
+
+  /// Done at [at], or not done when [done] is false.
+  Event markDone(bool done, DateTime at) => Event(
+        id: id,
+        title: title,
+        description: description,
+        category: category,
+        priority: priority,
+        when: when,
+        recurrence: recurrence,
+        scope: scope,
+        createdBy: createdBy,
+        createdAt: createdAt,
+        updatedAt: at,
+        deletedAt: deletedAt,
+        completedAt: done ? at : null,
       );
 }
 

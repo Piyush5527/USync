@@ -6,6 +6,7 @@
     <color name="widget_muted">#4D5B62</color>
     <color name="widget_today">#D9EBF0</color>
     <color name="widget_primary">#0B5B70</color>
+    <color name="widget_on_primary">#FFFFFF</color>
     <color name="widget_priority_normal">#56666E</color>
     <color name="widget_priority_high">#964700</color>
     <color name="widget_priority_very_high">#A81E18</color>

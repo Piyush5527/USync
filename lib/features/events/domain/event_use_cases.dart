@@ -46,6 +46,8 @@ class SaveEventUseCase {
       createdBy: existing?.createdBy ?? uid,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
+      // A new time means it has to be done again.
+      completedAt: existing?.when == draft.when ? existing?.completedAt : null,
     );
     await _repository.save(uid, event);
     return event;
@@ -64,4 +66,27 @@ class DeleteEventUseCase {
 
   Future<void> call({required String uid, required String eventId}) =>
       _repository.delete(uid, eventId, _clock.now().toUtc());
+}
+
+/// Marks a task done, or not done again.
+class SetEventDoneUseCase {
+  const SetEventDoneUseCase({
+    required EventRepository repository,
+    required Clock clock,
+  })  : _repository = repository,
+        _clock = clock;
+
+  final EventRepository _repository;
+  final Clock _clock;
+
+  Future<void> call({
+    required String uid,
+    required Event event,
+    required bool done,
+  }) async {
+    if (event.createdBy != uid || event.category != EventCategory.event) {
+      throw const PermissionDeniedFailure();
+    }
+    await _repository.save(uid, event.markDone(done, _clock.now().toUtc()));
+  }
 }

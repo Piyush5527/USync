@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/router.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../events/domain/event.dart';
 import '../../events/presentation/events_providers.dart';
@@ -22,15 +25,21 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync>
   Future<void> _queue = Future.value();
   List<Event>? _events;
   bool _updateQueued = false;
+  StreamSubscription<void>? _actions;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _actions = ref
+        .read(homeWidgetServiceProvider)
+        .actionArrived
+        .listen((_) => _handleTap());
   }
 
   @override
   void dispose() {
+    _actions?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -39,6 +48,24 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // The day or the time zone may have changed.
     if (state == AppLifecycleState.resumed) _update();
+  }
+
+  /// Completes or opens the task that was tapped on a widget. Waits until the
+  /// events are loaded; until then the tap stays on the Android side.
+  Future<void> _handleTap() async {
+    if (_events == null) return;
+    try {
+      final action = await ref.read(homeWidgetServiceProvider).takeAction();
+      if (action == null || !mounted) return;
+      final event = _events?.where((e) => e.id == action.eventId).firstOrNull;
+      if (event == null) return;
+      if (action.complete && !event.isDone) {
+        await ref.read(taskCompletionProvider).setDone(event, true);
+      }
+      if (mounted) ref.read(routerProvider).push('/events/${event.id}');
+    } on Object catch (e) {
+      ref.read(loggerProvider).error('widget.tap_failed', e);
+    }
   }
 
   /// Many quick changes, such as a calendar sync, redraw the widget once.
@@ -81,6 +108,7 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync>
       if (value.isLoading || !value.hasValue) return;
       _events = value.requireValue;
       _update();
+      _handleTap();
     });
     return widget.child;
   }

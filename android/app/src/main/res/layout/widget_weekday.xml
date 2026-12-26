@@ -6,4 +6,4 @@
     android:layout_weight="1"
     android:gravity="center"
     android:textColor="@color/widget_muted"
-    android:textSize="11sp" />
+    android:textSize="13sp" />

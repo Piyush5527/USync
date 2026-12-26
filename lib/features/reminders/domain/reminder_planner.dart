@@ -20,7 +20,7 @@ List<Reminder> planReminders(
   final nowUtc = now.toUtc();
   final reminders = <Reminder>[];
   for (final event in events) {
-    if (event.isDeleted) continue;
+    if (event.isDeleted || event.isDone) continue;
     final start = reminderStart(event, nowUtc, zones);
     if (start == null) continue;
     final key = reminderKey(event.id, start);
@@ -82,7 +82,7 @@ String reminderKey(String eventId, DateTime start) =>
 
 /// Key of the reminder that is repeating right now, or null.
 String? ringingReminderKey(Event event, DateTime now, TimeZoneService zones) {
-  if (!repeatsFor(event.priority)) return null;
+  if (event.isDone || !repeatsFor(event.priority)) return null;
   final start = reminderStart(event, now, zones);
   if (start == null) return null;
   final since = now.toUtc().difference(start);

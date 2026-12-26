@@ -162,3 +162,10 @@ final deleteEventUseCaseProvider = Provider<DeleteEventUseCase>(
     clock: ref.watch(clockProvider),
   ),
 );
+
+final setEventDoneUseCaseProvider = Provider<SetEventDoneUseCase>(
+  (ref) => SetEventDoneUseCase(
+    repository: ref.watch(eventRepositoryProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);

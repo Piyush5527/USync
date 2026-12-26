@@ -78,6 +78,18 @@ Exit criteria: read receipt and reminder cancellation tests pass.
 
 Exit criteria: release checklist signed off; critical/high bugs closed.
 
+### Needed for the first Play release (added 2026-12-26)
+- About screen: version, privacy policy, terms, contact, open-source licences, delete account.
+- Privacy policy page on the web; account deletion in the app and by web link (FR-AUTH-05).
+- Release signing key (release builds are debug-signed today) and the Play signing SHA-1 added to Firebase, or Google sign-in fails in the Play build.
+- Google verification of the calendar scopes.
+- Closed test with 12 testers for 14 days, if the developer account is personal.
+
+### Milestone 8 — Income (after the Play release; owner, 2026-12-26; not approved in detail)
+1. Subscription with Google Play Billing; purchases verified in a Cloud Function; only the server writes entitlements; restore and cancel links.
+2. Themes (build them first), sold singly and included in the subscription.
+3. Ads with **AdMob** (AdSense is for websites): never in chat, the alarm screen, lock screen or widget; consent form where required; removed by the subscription. Google Calendar data must never be used for ads.
+
 ## 3. Definition of done checklist
 - [ ] Requirement linked to implementation and tests.
 - [ ] Loading, empty, offline, and error states implemented.
@@ -132,6 +144,12 @@ Track decisions here with status, owner, and date. Resolved decisions and defaul
 - [x] Calendar conflict resolution policy: newest change wins, deletion beats edit (2026-12-26).
 - [ ] Account deletion and retention policy.
 - [ ] Launch geography and applicable privacy/legal requirements.
+
+Monetisation (Milestone 8):
+- [ ] What is free and what is paid. Proposed: all current features free; subscription removes ads and unlocks themes; reminders are never paid.
+- [ ] A subscription covers one person or a whole room.
+- [ ] Prices and launch countries.
+- [ ] Themes: which ones, whole app or chat only, chosen per person or per room.
 
 ## 7. Release readiness checklist
 - [ ] Google OAuth consent screen and scope verification requirements checked.

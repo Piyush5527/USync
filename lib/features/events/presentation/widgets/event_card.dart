@@ -8,6 +8,7 @@ import '../../../../core/time/time_zone_service.dart';
 import '../../domain/event.dart';
 import '../../domain/next_occurrence.dart';
 import '../event_labels.dart';
+import '../toggle_done.dart';
 import 'priority_badge.dart';
 
 /// One event or occasion, led by its date tile. Place it in a `ListGroup`.
@@ -28,6 +29,7 @@ class EventCard extends ConsumerWidget {
     final priority = event.priority;
     final muted = theme.colorScheme.onSurfaceVariant;
     final occasion = event.category == EventCategory.occasion;
+    final done = event.isDone;
 
     final (date, startUtc) = _resolveStart(zones);
     var time = 'All day';
@@ -49,7 +51,14 @@ class EventCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(event.title, style: theme.textTheme.bodyLarge),
+                  Text(
+                    event.title,
+                    style: done
+                        ? theme.textTheme.bodyLarge?.copyWith(
+                            color: muted,
+                            decoration: TextDecoration.lineThrough)
+                        : theme.textTheme.bodyLarge,
+                  ),
                   Text(
                     occasion ? 'Occasion, ${time.toLowerCase()}' : time,
                     style: theme.textTheme.bodyMedium?.copyWith(color: muted),
@@ -58,13 +67,19 @@ class EventCard extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            // High and very high replace the icon with the priority mark.
-            if (priority != null && priority != EventPriority.normal)
-              PriorityBadge(priority)
+            // High and very high show the priority mark.
+            if (priority != null && priority != EventPriority.normal && !done)
+              PriorityBadge(priority),
+            if (occasion)
+              Icon(Icons.cake_rounded, color: muted)
             else
-              Icon(
-                occasion ? Icons.cake_rounded : Icons.event_rounded,
-                color: muted,
+              IconButton(
+                tooltip: done ? 'Mark as not done' : 'Mark done',
+                icon: Icon(
+                  done ? Icons.check_circle : Icons.radio_button_unchecked,
+                  color: done ? theme.colorScheme.primary : muted,
+                ),
+                onPressed: () => toggleDone(context, ref, event),
               ),
           ],
         ),

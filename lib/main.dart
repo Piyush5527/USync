@@ -42,8 +42,7 @@ Future<void> main() async {
             PrefsInviteCodeStore(prefs, const SystemClock())),
         calendarSyncStoreProvider
             .overrideWithValue(PrefsCalendarSyncStore(prefs)),
-        homeWidgetServiceProvider
-            .overrideWithValue(const AndroidHomeWidgetService()),
+        homeWidgetServiceProvider.overrideWithValue(AndroidHomeWidgetService()),
         fontProvider.overrideWithValue(GoogleFonts.hankenGroteskTextTheme),
         if (firebaseReady) ...firebaseOverrides(),
       ],

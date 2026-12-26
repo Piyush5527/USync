@@ -8,10 +8,10 @@ import '../../../core/errors/failure.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../calendar_sync/presentation/calendar_sync_providers.dart';
 import '../domain/event.dart';
-import '../../reminders/domain/reminder_planner.dart';
 import 'event_form_screen.dart';
 import 'event_labels.dart';
 import 'events_providers.dart';
+import 'toggle_done.dart';
 import 'widgets/priority_badge.dart';
 
 class EventDetailsScreen extends ConsumerWidget {
@@ -92,8 +92,6 @@ class _Details extends ConsumerWidget {
     final theme = Theme.of(context);
     final zones = ref.watch(timeZoneServiceProvider);
     final priority = event.priority;
-    final ringing =
-        ringingReminderKey(event, ref.watch(clockProvider).now(), zones);
 
     final (whenText, zoneText) = switch (event.when) {
       AllDayWhen(:final date) => (
@@ -124,22 +122,22 @@ class _Details extends ConsumerWidget {
             if (event.isRecurring)
               const AppBadge(label: 'Every year', icon: Icons.repeat),
             if (priority != null) PriorityBadge(priority),
+            if (event.isDone)
+              const AppBadge(label: 'Done', icon: Icons.check_circle_outline),
             if (event.isFromGoogle)
               const AppBadge(
                   label: 'From Google Calendar', icon: Icons.cloud_outlined),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
-        if (ringing != null) ...[
+        if (event.category == EventCategory.event) ...[
           AppButton(
-            label: 'Done, stop reminding',
-            icon: Icons.check,
-            onPressed: () async {
-              final toast = AppToast.of(context);
-              await ref.read(acknowledgementStoreProvider).add(ringing);
-              await ref.read(reminderSchedulerProvider).cancel(ringing);
-              toast.show('Reminder stopped');
-            },
+            label: event.isDone ? 'Mark as not done' : 'Mark done',
+            icon: event.isDone ? Icons.undo : Icons.check,
+            variant: event.isDone
+                ? AppButtonVariant.secondary
+                : AppButtonVariant.primary,
+            onPressed: () => toggleDone(context, ref, event),
           ),
           const SizedBox(height: AppSpacing.md),
         ],

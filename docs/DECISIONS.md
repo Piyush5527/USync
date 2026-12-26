@@ -223,6 +223,16 @@ Defaults chosen while building:
 - Occasions become one yearly Google series. Repeating Google events arrive as separate dated events.
 - Disconnect revokes access and deletes nothing on either side. Changing calendar leaves the old copies where they are.
 
+## Task completion and two widgets (owner request, 2026-12-26)
+
+- A task (not an occasion) can be marked done at any time, from its row, its details screen or the next-task widget. It can be undone. A done task has no reminders.
+- Stored as `completedAt` on the event, written only once done. **The new `firestore.rules` must be published**, or marking done is refused.
+- Changing a done task's date or time, in USync or Google, makes it not done. Completion is not sent to Google Calendar.
+- Widgets: **USync next task** (earliest unfinished task from today, with priority and Done) and **USync calendar** (larger month; events listed only if the widget is very tall).
+- Widget Done opens the app, which saves it and cancels the reminders. Doing it without opening the app would need a background service; not built.
+- Done on a High reminder notification still only stops that reminder (unchanged; open question).
+- Another phone on the same account may still ring until USync is opened on it.
+
 ## 5. Conventions
 
 - Layers per feature: `domain` (entities, interfaces, use cases), `data` (storage, mappers, repository implementations), `presentation` (screens, providers, widgets).

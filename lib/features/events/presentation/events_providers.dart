@@ -4,6 +4,7 @@ import '../../../app/providers.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/time/calendar_date.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../reminders/domain/reminder_planner.dart';
 import '../domain/event.dart';
 import '../domain/event_schedule.dart';
 
@@ -84,5 +85,34 @@ class EventEditor extends AutoDisposeAsyncNotifier<void> {
       ref.read(loggerProvider).error('events.editor_failed', state.error!);
     }
     return !state.hasError;
+  }
+}
+
+final taskCompletionProvider = Provider<TaskCompletion>(TaskCompletion.new);
+
+/// Marks tasks done from a list, the details screen or the widget.
+class TaskCompletion {
+  const TaskCompletion(this._ref);
+
+  final Ref _ref;
+
+  Future<void> setDone(Event event, bool done) async {
+    final user = _ref.read(currentUserProvider);
+    if (user == null) throw const PermissionDeniedFailure();
+    await _ref
+        .read(setEventDoneUseCaseProvider)
+        .call(uid: user.uid, event: event, done: done);
+    if (!done) return;
+    // Also removes a reminder that is showing or ringing right now.
+    final start = reminderStart(
+        event, DateTime.utc(1970), _ref.read(timeZoneServiceProvider));
+    if (start == null) return;
+    try {
+      await _ref
+          .read(reminderSchedulerProvider)
+          .cancel(reminderKey(event.id, start));
+    } on Object catch (e) {
+      _ref.read(loggerProvider).error('reminders.cancel_failed', e);
+    }
   }
 }
