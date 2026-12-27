@@ -239,7 +239,7 @@ Defaults chosen while building:
 
 - Settings > About USync: version, contact, privacy policy, terms, licences, Delete account.
 - Deleting (`deleteAccount` function, immediate): events, profile, device tokens and sign-in; their messages in every room and their name in others' read lists; their membership entries. A hosted room passes to the longest-standing active member; a room with nobody else is deleted. Google Calendar events stay. Audit entries (ids only) stay.
-- Public name and email are blank in `lib/core/config/app_info.dart` and `[...]` in `hosting/` until the owner provides them.
+- Public developer name and contact email (owner, 2026-12-27) are in `lib/core/config/app_info.dart` and the pages in `hosting/`; change both together.
 - Web pages on Firebase Hosting (`hosting/`): privacy, terms, delete-account. **Drafts: not legal advice; the owner reviews them before release.** The privacy draft says the app is not directed at children under 18 (to confirm).
 - New packages: `url_launcher` 6.3 (flutter.dev, BSD-3, native) and `package_info_plus` 10.2 (BSD-3, native), for links and the version.
 
