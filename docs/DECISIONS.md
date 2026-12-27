@@ -154,6 +154,15 @@ Implementation choices (please confirm):
 - Brand colour `#2242B0` (`app_colors.dart`), replacing the terracotta theme.
 - The symbol is used for the launcher icon (adaptive and legacy), splash, notification icon and sign-in screen (`AppLogo`). Images were generated from the supplied 1024 px artwork; a vector (SVG) original would be sharper.
 
+## New logo (owner request, 2026-12-27)
+
+Replaces the owner-supplied blue logo above.
+
+- A "U" whose right stem is an "i" (you + I); the dot doubles as a reminder badge. Teal `#0B5B70` with aqua, from the design system.
+- Vector originals and 4096 px exports are in `design/logo/` (not bundled in the app). The Android images and `assets/brand/logo_mark.png` are generated from them.
+- The launcher icon background is now teal (`ic_launcher_background`), not white. The splash background stays white.
+- Not checked against existing trademarks.
+
 ## UI changes (owner request, 2026-12-23)
 
 - Create room, join with code, and the event/occasion form (new and edit) are dialogs, not screens.
@@ -184,7 +193,7 @@ The app follows the owner's "USync design system" artifact: https://claude.ai/ar
 
 - Applied: colour tokens for light and dark, type scale in Hanken Grotesk, spacing and radius, priority bars (`PriorityMark`), segmented `PriorityPicker`, rows on one surface (`ListGroup`), event date tiles, message bubbles, permission wording, "Create ..." button labels.
 - New dependency: `google_fonts` 8.2.1, pinned (BSD-3). 9.x is built on `material_ui` and does not fit the app theme; 6.3.0 does not compile on Flutter 3.50. The font is downloaded on first use and cached; until then the system font shows. Bundle the files if it must work offline from the first launch.
-- Differences kept on purpose: events still open in a dialog (the system says full screen); the logo and launcher icon stay blue (the system has no logo).
+- Differences kept on purpose: events still open in a dialog (the system says full screen). The logo was blue until 2026-12-27; see "New logo".
 - **Not built, because these are features the app does not have:** Today tab, notifications screen and bell, search, tasks with checkboxes and Done, place and "Remind me" fields, priority for occasions, room last message and unread counts.
 
 ## Owner requests (2026-12-25)

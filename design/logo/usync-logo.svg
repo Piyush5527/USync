@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4033 1240" role="img" aria-label="USync">
+<g transform="translate(100 100) scale(1.015625)"><rect width="1024" height="1024" rx="230" fill="#0B5B70"/><path fill="#FFFFFF" d="M262 300a68 68 0 0 1 136 0V548a108 108 0 0 0 216 0V520a68 68 0 0 1 136 0V548a244 244 0 0 1-488 0Z"/><circle fill="#86CBDD" cx="682" cy="312" r="80"/></g>
+<g transform="translate(1424 970)"><g fill="none" stroke="#12191C" stroke-width="108" stroke-linecap="round" stroke-linejoin="round">
+<path d="M0-646V-254a200 200 0 0 0 400 0V-646"/>
+<path transform="translate(580)" d="M336-548C312-612 254-646 180-646C88-646 22-594 22-510C22-410 108-376 180-350C252-324 338-290 338-190C338-106 272-54 180-54C106-54 48-88 24-152"/>
+<path transform="translate(1110)" d="M0-446V-204a150 150 0 0 0 300 0M300-446V40a150 150 0 0 1-280 75"/>
+<path transform="translate(1625)" d="M0-54V-296a150 150 0 0 1 300 0V-54"/>
+<path transform="translate(2120)" d="M334.6-388.6A196 196 0 1 0 334.6-111.4"/></g></g>
+</svg>
