@@ -73,7 +73,15 @@ void main() {
               of: find.byType(Dialog), matching: find.byType(Scrollable))
           .first,
     );
+    // Clear of the button that stays at the bottom.
+    await tester.ensureVisible(find.text('High'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('High'));
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.descendant(of: find.byType(Dialog), matching: find.byType(ListView)),
+      const Offset(0, -500),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('every 2 minutes'), findsOneWidget);
     await save(tester);

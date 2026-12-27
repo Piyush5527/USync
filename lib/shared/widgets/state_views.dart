@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../core/errors/failure.dart';
 import 'app_button.dart';
+import 'app_loader.dart';
 
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const Center(child: CircularProgressIndicator());
+  Widget build(BuildContext context) => const Center(child: AppLoader());
 }
 
 class _MessageView extends StatelessWidget {

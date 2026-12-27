@@ -93,17 +93,23 @@ class _Details extends ConsumerWidget {
     final zones = ref.watch(timeZoneServiceProvider);
     final priority = event.priority;
 
+    // Times are shown as this phone reads them.
     final (whenText, zoneText) = switch (event.when) {
       AllDayWhen(:final date) => (
           '${formatDate(context, date, full: true)} · All day',
           null
         ),
       TimedWhen(:final startUtc, :final timeZone) => () {
-          final wall = zones.toWallTime(startUtc, timeZone);
+          final here = zones.toWallTime(startUtc, zones.deviceZoneId);
+          final there = zones.toWallTime(startUtc, timeZone);
           return (
-            '${formatDate(context, wall.date, full: true)} · '
-                '${formatTime(context, wall.hour, wall.minute)}',
-            timeZone
+            '${formatDate(context, here.date, full: true)} · '
+                '${formatTime(context, here.hour, here.minute)}',
+            here == there
+                ? timeZone
+                : '${formatDate(context, there.date)}, '
+                    '${formatTime(context, there.hour, there.minute)} '
+                    'in ${timeZone.replaceAll('_', ' ')}'
           );
         }(),
     };

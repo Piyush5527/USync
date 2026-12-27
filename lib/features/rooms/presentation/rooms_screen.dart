@@ -86,8 +86,7 @@ class _RoomCard extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Row(
           children: [
-            Icon(Icons.groups_outlined,
-                color: Theme.of(context).colorScheme.primary),
+            RoomAvatar(photoUrl: room.photoUrl),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(

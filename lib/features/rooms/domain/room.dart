@@ -12,11 +12,13 @@ class RoomMembership {
     required this.roomId,
     required this.name,
     required this.role,
+    this.photoUrl,
   });
 
   final String roomId;
   final String name;
   final RoomRole role;
+  final String? photoUrl;
 }
 
 @immutable
@@ -26,12 +28,14 @@ class Room {
     required this.name,
     required this.hostUid,
     required this.memberCount,
+    this.photoUrl,
   });
 
   final String id;
   final String name;
   final String hostUid;
   final int memberCount;
+  final String? photoUrl;
 }
 
 /// Name and photo only; emails are never shared with room members.

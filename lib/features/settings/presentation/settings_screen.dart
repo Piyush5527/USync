@@ -8,6 +8,8 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../calendar_sync/presentation/calendar_settings_section.dart';
+import '../../photos/presentation/change_photo.dart';
+import '../../photos/presentation/photo_providers.dart';
 import '../../reminders/presentation/reminder_settings_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -18,6 +20,8 @@ class SettingsScreen extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final zone = ref.watch(timeZoneServiceProvider).deviceZoneId;
     final theme = Theme.of(context);
+    // Watched so that "Remove photo" knows whether there is one.
+    ref.watch(hasUploadedPhotoProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -33,16 +37,25 @@ class SettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           AppAccordion(
-            title: 'Account',
+            title: 'My profile',
             icon: Icons.person_outline,
             children: [
               Row(
                 children: [
-                  UserAvatar(
-                    name: user?.displayName ?? '',
-                    photoUrl: user?.photoUrl,
+                  EditableAvatar(
+                    avatar: UserAvatar(
+                      name: user?.displayName ?? '',
+                      photoUrl: ref.watch(myPhotoProvider),
+                      radius: 32,
+                    ),
+                    onEdit: () => changePhoto(
+                      context,
+                      ref,
+                      canRemove: ref.read(hasUploadedPhotoProvider),
+                      save: (photos, photo) => photos.setMyPhoto(photo),
+                    ),
                   ),
-                  const SizedBox(width: AppSpacing.md),
+                  const SizedBox(width: AppSpacing.lg),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

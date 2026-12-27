@@ -44,6 +44,8 @@ String validationMessage(EventValidationError error) => switch (error) {
       EventValidationError.priorityNotAllowed =>
         'Occasions do not have a priority.',
       EventValidationError.invalidTimeZone => 'This time zone is not valid.',
+      EventValidationError.inThePast =>
+        'This has already passed. Choose a later date or time.',
     };
 
 String formatDate(BuildContext context, CalendarDate date,

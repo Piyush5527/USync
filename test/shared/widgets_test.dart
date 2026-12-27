@@ -21,7 +21,7 @@ void main() {
         host(AppButton(label: 'Go', isLoading: true, onPressed: () => taps++)));
     await tester.tap(find.byType(FilledButton));
     expect(taps, 0);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppLoader), findsOneWidget);
     expect(find.text('Go'), findsNothing);
   });
 
@@ -35,7 +35,7 @@ void main() {
         ));
 
     await tester.pumpWidget(view(const AsyncLoading()));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppLoader), findsOneWidget);
 
     await tester.pumpWidget(
         view(const AsyncError(StorageFailure('disk full'), StackTrace.empty)));

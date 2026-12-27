@@ -21,13 +21,50 @@ class MonthCalendar extends StatelessWidget {
   final Map<CalendarDate, List<Color>> markers;
   final ValueChanged<CalendarDate> onSelected;
 
-  void _move(int months) {
-    final target = DateTime(selected.year, selected.month + months);
+  static const firstYear = 1900;
+  static const lastYear = 2100;
+  static const _months = [
+    'January', 'February', 'March', 'April', 'May', 'June', //
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  /// Shows a month, selecting today when it is in it and else its first day.
+  void _show(int year, int month) {
+    final target = DateTime(year, month);
+    if (target.year < firstYear || target.year > lastYear) return;
     final isThisMonth =
         target.year == today.year && target.month == today.month;
     onSelected(
         isThisMonth ? today : CalendarDate(target.year, target.month, 1));
   }
+
+  void _move(int months) => _show(selected.year, selected.month + months);
+
+  Widget _dropdown(
+    BuildContext context, {
+    required String label,
+    required int value,
+    required Map<int, String> options,
+    required ValueChanged<int> onChanged,
+  }) =>
+      Semantics(
+        label: label,
+        child: DropdownButton<int>(
+          key: ValueKey(label),
+          value: value,
+          isDense: true,
+          underline: const SizedBox.shrink(),
+          menuMaxHeight: 320,
+          style: Theme.of(context).textTheme.titleMedium,
+          items: [
+            for (final option in options.entries)
+              DropdownMenuItem(value: option.key, child: Text(option.value)),
+          ],
+          onChanged: (v) {
+            if (v != null) onChanged(v);
+          },
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -53,10 +90,31 @@ class MonthCalendar extends StatelessWidget {
                 onPressed: () => _move(-1),
               ),
               Expanded(
-                child: Text(
-                  l10n.formatMonthYear(firstDay),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    children: [
+                      _dropdown(
+                        context,
+                        label: 'Month',
+                        value: selected.month,
+                        options: {
+                          for (var m = 1; m <= 12; m++) m: _months[m - 1]
+                        },
+                        onChanged: (m) => _show(selected.year, m),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      _dropdown(
+                        context,
+                        label: 'Year',
+                        value: selected.year,
+                        options: {
+                          for (var y = firstYear; y <= lastYear; y++) y: '$y'
+                        },
+                        onChanged: (y) => _show(y, selected.month),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               IconButton(

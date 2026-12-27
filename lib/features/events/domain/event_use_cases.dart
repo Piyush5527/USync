@@ -30,7 +30,7 @@ class SaveEventUseCase {
     if (existing != null && existing.createdBy != uid) {
       throw const PermissionDeniedFailure();
     }
-    final errors = _validator.validate(draft);
+    final errors = _validator.validate(draft, existing: existing);
     if (errors.isNotEmpty) throw EventValidationFailure(errors);
 
     final now = _clock.now().toUtc();

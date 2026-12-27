@@ -18,7 +18,7 @@ class _Member {
 
   final String uid;
   final String name;
-  final String? photoUrl;
+  String? photoUrl;
   RoomRole role;
   _Status status = _Status.active;
   DateTime? removedAt;
@@ -41,6 +41,7 @@ class _Room {
   final String id;
   final String name;
   String hostUid;
+  String? photoUrl;
   bool active = true;
   final members = <String, _Member>{};
   final invites = <String, _Invite>{};
@@ -83,6 +84,24 @@ class InMemoryRoomService implements RoomRepository, RoomActions {
 
   void _notify() => _changes.add(null);
 
+  /// What `setProfilePhoto` copies into rooms.
+  void setMemberPhoto(String uid, String? photo) {
+    for (final room in _rooms.values) {
+      room.members[uid]?.photoUrl = photo;
+    }
+    _notify();
+  }
+
+  /// Any active member may change the room's photo.
+  void setRoomPhoto(String roomId, String? photo) {
+    final room = _room(roomId);
+    if (!room.active || room.members[_me.uid]?.status != _Status.active) {
+      throw RoomFailure(RoomErrorCode.permissionDenied);
+    }
+    room.photoUrl = photo;
+    _notify();
+  }
+
   _Room _room(String roomId) {
     final room = _rooms[roomId];
     if (room == null) throw RoomFailure(RoomErrorCode.roomNotFound);
@@ -106,7 +125,11 @@ class InMemoryRoomService implements RoomRepository, RoomActions {
           final member = room.members[uid];
           if (member?.status == _Status.active && room.active) {
             result.add(RoomMembership(
-                roomId: room.id, name: room.name, role: member!.role));
+              roomId: room.id,
+              name: room.name,
+              role: member!.role,
+              photoUrl: room.photoUrl,
+            ));
           }
         }
         result.sort((a, b) => a.name.compareTo(b.name));
@@ -124,6 +147,7 @@ class InMemoryRoomService implements RoomRepository, RoomActions {
           name: room.name,
           hostUid: room.hostUid,
           memberCount: room.memberCount,
+          photoUrl: room.photoUrl,
         );
       });
 

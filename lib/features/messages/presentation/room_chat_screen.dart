@@ -236,12 +236,7 @@ class _RoomChatScreenState extends ConsumerState<RoomChatScreen>
             onTap: () => context.push('/rooms/${widget.roomId}/info'),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  foregroundColor: theme.colorScheme.onPrimaryContainer,
-                  child: const Icon(Icons.groups),
-                ),
+                RoomAvatar(photoUrl: room?.photoUrl, radius: 18),
                 const SizedBox(width: AppSpacing.sm + 4),
                 Expanded(
                   child: ConstrainedBox(

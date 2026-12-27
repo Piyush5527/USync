@@ -112,3 +112,7 @@ Suggested stable codes:
 
 ## Account
 - `deleteAccount()` (callable, signed in): removes the caller's data and sign-in. See `DECISIONS.md`, "About and account deletion". Safe to call again after a failure.
+
+## Photos
+- `setProfilePhoto({photo})`: a JPEG or PNG data URL, or null to remove. Copies it to the caller's room member entries.
+- `setRoomPhoto({roomId, photo})`: active members only.

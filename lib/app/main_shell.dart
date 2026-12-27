@@ -31,6 +31,11 @@ class MainShell extends StatelessWidget {
               label: 'Rooms',
             ),
             NavigationDestination(
+              icon: Icon(Icons.checklist_outlined),
+              selectedIcon: Icon(Icons.checklist_rounded),
+              label: 'Lists',
+            ),
+            NavigationDestination(
               icon: Icon(Icons.settings_outlined),
               selectedIcon: Icon(Icons.settings_rounded),
               label: 'Settings',

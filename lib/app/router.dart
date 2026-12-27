@@ -9,6 +9,8 @@ import '../features/events/presentation/event_details_screen.dart';
 import '../features/events/presentation/events_screen.dart';
 import '../features/rooms/presentation/room_details_screen.dart';
 import '../features/rooms/presentation/rooms_screen.dart';
+import '../features/lists/presentation/list_screen.dart';
+import '../features/lists/presentation/lists_screen.dart';
 import '../features/messages/presentation/room_chat_screen.dart';
 import '../features/reminders/presentation/alarm_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -22,6 +24,7 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const rooms = '/rooms';
   static const about = '/about';
+  static const lists = '/lists';
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -88,6 +91,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
+              path: AppRoutes.lists,
+              builder: (_, __) => const ListsScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
               path: AppRoutes.settings,
               builder: (_, __) => const SettingsScreen(),
             ),
@@ -105,6 +114,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootKey,
         builder: (_, state) =>
             RoomDetailsScreen(roomId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '${AppRoutes.lists}/:id',
+        parentNavigatorKey: rootKey,
+        builder: (_, state) =>
+            TodoListScreen(listId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '${AppRoutes.events}/:id',

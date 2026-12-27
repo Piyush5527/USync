@@ -8,6 +8,7 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../core/errors/failure.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../photos/presentation/change_photo.dart';
 import '../domain/room.dart';
 import 'rooms_providers.dart';
 import 'widgets/member_tile.dart';
@@ -168,7 +169,22 @@ class _RoomBody extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
-        Text(room.name, style: Theme.of(context).textTheme.headlineSmall),
+        Center(
+          child: EditableAvatar(
+            label: 'Change room photo',
+            avatar: RoomAvatar(photoUrl: room.photoUrl, radius: 48),
+            onEdit: () => changePhoto(
+              context,
+              ref,
+              canRemove: room.photoUrl != null,
+              save: (photos, photo) => photos.setRoomPhoto(room.id, photo),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(room.name,
+            style: Theme.of(context).textTheme.headlineSmall,
+            textAlign: TextAlign.center),
         const SizedBox(height: AppSpacing.md),
         _Capacity(count: room.memberCount),
         const SizedBox(height: AppSpacing.lg),

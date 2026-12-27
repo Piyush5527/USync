@@ -6,7 +6,32 @@ import 'package:usync/features/events/domain/event_validator.dart';
 import '../../../helpers/fakes.dart';
 
 void main() {
-  final validator = EventValidator(testZones());
+  final validator = EventValidator(testZones(), FixedClock(testNow));
+
+  test('events cannot start in the past, occasions can', () {
+    final yesterday = TimedWhen(
+        startUtc: testNow.toUtc().subtract(const Duration(days: 1)),
+        timeZone: 'UTC');
+    const longAgo = AllDayWhen(CalendarDate(1990, 3, 4));
+    EventDraft of(EventCategory category, EventWhen when) => EventDraft(
+          title: 'x',
+          description: '',
+          category: category,
+          priority:
+              category == EventCategory.event ? EventPriority.normal : null,
+          when: when,
+        );
+    const past = {EventField.when: EventValidationError.inThePast};
+
+    expect(validator.validate(of(EventCategory.event, yesterday)), past);
+    expect(validator.validate(of(EventCategory.event, longAgo)), past);
+    expect(validator.validate(of(EventCategory.occasion, longAgo)), isEmpty);
+    // Editing an old event without moving it is fine.
+    final old = makeEvent(when: yesterday);
+    expect(
+        validator.validate(of(EventCategory.event, yesterday), existing: old),
+        isEmpty);
+  });
   const day = AllDayWhen(CalendarDate(2026, 12, 20));
 
   EventDraft draft({

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_loader.dart';
+
 /// `danger` is a red outline, for leaving and signing out.
 enum AppButtonVariant { primary, secondary, danger, text }
 
@@ -24,9 +26,12 @@ class AppButton extends StatelessWidget {
     final enabled = onPressed != null && !isLoading;
     final callback = enabled ? onPressed : null;
     final child = isLoading
-        ? const SizedBox.square(
-            dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
+        // In the button's own text colour.
+        ? Builder(
+            builder: (context) => AppLoader(
+              size: 20,
+              color: DefaultTextStyle.of(context).style.color,
+            ),
           )
         : Text(label);
 

@@ -3,6 +3,8 @@ import { onCall } from "firebase-functions/v2/https";
 import { db } from "./admin";
 import { REGION } from "./config";
 import { fail } from "./errors";
+import { unshareLists } from "./lists";
+import { ownProfile } from "./photos";
 import {
   auditData,
   auditRef,
@@ -10,7 +12,6 @@ import {
   memberData,
   memberRef,
   membershipRef,
-  profileOf,
   requireMemberUid,
   requireRoomId,
   requireUid,
@@ -23,7 +24,7 @@ const options = { region: REGION };
 export const createRoom = onCall(options, async (request) => {
   const uid = requireUid(request);
   const name = cleanRoomName(request.data?.name);
-  const profile = profileOf(request);
+  const profile = await ownProfile(uid, request);
 
   const room = roomsCollection().doc();
   const now = FieldValue.serverTimestamp();
@@ -77,6 +78,7 @@ export const leaveRoom = onCall(options, async (request) => {
     tx.delete(membershipRef(uid, roomId));
     tx.set(auditRef(roomId), auditData("member_left", uid, uid));
   });
+  await unshareLists(roomId, uid);
 
   return { ok: true };
 });
@@ -113,6 +115,7 @@ export const removeRoomMember = onCall(options, async (request) => {
     tx.delete(membershipRef(targetUid, roomId));
     tx.set(auditRef(roomId), auditData("member_removed", uid, targetUid));
   });
+  await unshareLists(roomId, targetUid);
 
   return { ok: true };
 });

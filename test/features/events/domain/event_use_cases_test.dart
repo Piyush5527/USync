@@ -22,7 +22,7 @@ void main() {
         InMemoryEventLocalDataSource(), const SilentAppLogger());
     save = SaveEventUseCase(
       repository: repo,
-      validator: EventValidator(testZones()),
+      validator: EventValidator(testZones(), FixedClock(testNow)),
       clock: clock,
       ids: SequentialIdGenerator(),
     );

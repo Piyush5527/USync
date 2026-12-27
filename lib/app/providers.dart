@@ -11,6 +11,11 @@ import '../core/time/clock.dart';
 import '../core/time/time_zone_service.dart';
 import '../core/utils/id_generator.dart';
 import '../features/auth/data/demo_account_service.dart';
+import '../features/lists/data/in_memory_todo_repository.dart';
+import '../features/lists/domain/todo_repository.dart';
+import '../features/photos/data/device_photo_picker.dart';
+import '../features/photos/data/in_memory_photo_service.dart';
+import '../features/photos/domain/photo_service.dart';
 import '../features/auth/data/demo_auth_repository.dart';
 import '../features/auth/domain/account_service.dart';
 import '../features/auth/domain/auth_repository.dart';
@@ -72,6 +77,23 @@ final roomActionsProvider = Provider<RoomActions>(
 
 final accountServiceProvider =
     Provider<AccountService>((ref) => DemoAccountService());
+
+final todoRepositoryProvider = Provider<TodoRepository>(
+  (ref) => InMemoryTodoRepository(
+    currentUser: () => ref.read(authRepositoryProvider).currentUser,
+    rooms: ref.watch(roomRepositoryProvider),
+  ),
+);
+
+final photoServiceProvider = Provider<PhotoService>(
+  (ref) => InMemoryPhotoService(
+    currentUser: () => ref.read(authRepositoryProvider).currentUser,
+    rooms: ref.watch(roomRepositoryProvider),
+  ),
+);
+
+final photoPickerProvider =
+    Provider<PhotoPicker>((ref) => const DevicePhotoPicker());
 
 /// A pretend calendar until Firebase mode supplies Google's.
 final calendarAuthProvider = Provider<CalendarAuth>(
@@ -163,7 +185,10 @@ final eventRepositoryProvider = Provider<EventRepository>(
 );
 
 final eventValidatorProvider = Provider<EventValidator>(
-  (ref) => EventValidator(ref.watch(timeZoneServiceProvider)),
+  (ref) => EventValidator(
+    ref.watch(timeZoneServiceProvider),
+    ref.watch(clockProvider),
+  ),
 );
 
 final saveEventUseCaseProvider = Provider<SaveEventUseCase>(

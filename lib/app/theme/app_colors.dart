@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 /// hard-coded colour in the app is here. Widgets read them from
 /// `Theme.of(context)`, not from this file.
 abstract final class AppColors {
+  /// The launcher icon's colours, for the opening animation in every theme.
+  static const brand = Color(0xFF0B5B70);
+  static const onBrand = Color(0xFFFFFFFF);
+  static const brandDot = Color(0xFF86CBDD);
+
   static const lightBackground = Color(0xFFF4F7F8);
   static const darkBackground = Color(0xFF0F1416);
 

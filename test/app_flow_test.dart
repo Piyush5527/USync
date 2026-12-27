@@ -34,7 +34,7 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Account'));
+    await tester.tap(find.text('My profile'));
     await tester.pumpAndSettle();
     expect(find.text('Demo User'), findsOneWidget);
 

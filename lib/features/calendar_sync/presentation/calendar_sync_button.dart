@@ -15,13 +15,7 @@ class CalendarSyncButton extends ConsumerWidget {
     if (state.busy) {
       return const Padding(
         padding: EdgeInsets.all(12),
-        child: SizedBox.square(
-          dimension: 24,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            semanticsLabel: 'Syncing calendar',
-          ),
-        ),
+        child: AppLoader(size: 24),
       );
     }
     return IconButton(

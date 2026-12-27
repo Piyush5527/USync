@@ -3,6 +3,8 @@ export 'doodle_background.dart';
 export 'double_back_to_exit.dart';
 export 'slots_bar.dart';
 export 'skin_picker.dart';
+export 'search_picker.dart';
+export 'app_loader.dart';
 export 'month_calendar.dart';
 export 'dialog_actions.dart';
 export 'list_group.dart';

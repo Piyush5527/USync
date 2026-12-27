@@ -9,6 +9,7 @@ import {
 import { onCall } from "firebase-functions/v2/https";
 import { db } from "./admin";
 import { REGION } from "./config";
+import { forgetListMember, lists, unshareLists } from "./lists";
 import {
   auditData,
   auditRef,
@@ -37,6 +38,7 @@ async function forEveryMatch(
 
 /** A room nobody else is in goes completely, with its invitation codes. */
 async function deleteRoom(roomId: string): Promise<void> {
+  await unshareLists(roomId);
   await forEveryMatch(
     db.collection("inviteCodes").where("roomId", "==", roomId),
     (batch, doc) => batch.delete(doc.ref),
@@ -87,6 +89,8 @@ async function leaveForGood(roomId: string, uid: string): Promise<void> {
     await deleteRoom(roomId);
     return;
   }
+  await unshareLists(roomId, uid);
+  await forgetListMember(roomId, uid);
   // Codes they made stop working.
   const invites = await roomRef(roomId).collection("invites").where("createdBy", "==", uid).get();
   await Promise.all(
@@ -111,6 +115,14 @@ export const deleteAccount = onCall(
     // Rooms closed earlier, when they were the last one in them.
     const closed = await roomsCollection().where("hostUid", "==", uid).get();
     for (const room of closed.docs) await deleteRoom(room.id);
+
+    // Their to-do lists, and items they added to other people's.
+    const owned = await lists().where("ownerUid", "==", uid).get();
+    for (const list of owned.docs) await db.recursiveDelete(list.ref);
+    await forEveryMatch(
+      db.collectionGroup("items").where("createdBy", "==", uid),
+      (batch, doc) => batch.delete(doc.ref),
+    );
 
     // Their messages, in every room they were ever in.
     await forEveryMatch(

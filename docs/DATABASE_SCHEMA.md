@@ -189,3 +189,9 @@ Create indexes only after validating actual query patterns.
 - Leaving a room changes membership status and revokes future room access; it does not delete the user's personal event documents.
 - Removing a member records who removed them and when.
 - Account deletion must define what happens to authored room messages/events. Options include anonymizing authored content, transferring ownership, or deletion. This is an open policy decision.
+
+## Added 2026-12-27
+- `users/{uid}/profile/photo`: `{photo, updatedAt}`; owner reads, Cloud Functions write.
+- `rooms/{roomId}.photoUrl` and `users/{uid}/roomMemberships/{roomId}.photoUrl`: the room's photo.
+- `lists/{listId}`: `{title, ownerUid, ownerName, roomId|null, defaultAccess, access{uid: view|edit}, createdAt, updatedAt}`.
+- `lists/{listId}/items/{itemId}`: `{text, done, createdBy, createdAt, updatedAt}`.

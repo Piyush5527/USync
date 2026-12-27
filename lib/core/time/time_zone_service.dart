@@ -11,6 +11,9 @@ abstract interface class TimeZoneService {
 
   bool isValidZone(String zoneId);
 
+  /// Every zone that can be chosen.
+  List<String> get zoneIds;
+
   WallTime toWallTime(DateTime utc, String zoneId);
 
   DateTime toUtc(WallTime wallTime, String zoneId);
@@ -41,6 +44,12 @@ class TzTimeZoneService implements TimeZoneService {
 
   @override
   final String deviceZoneId;
+
+  @override
+  List<String> get zoneIds => tz.timeZoneDatabase.locations.keys
+      .where((id) => id.contains('/') || id == 'UTC')
+      .toList()
+    ..sort();
 
   @override
   bool isValidZone(String zoneId) {

@@ -261,6 +261,28 @@ Defaults chosen while building:
 - This extends the design system, which defines one look. Home-screen widgets and notifications are not themed.
 - All themes are free for now; selling them is M8.
 
+## QA round (owner, 2026-12-27)
+
+**Calendar and events**
+- The calendar header has month and year dropdowns (1900 to 2100).
+- Events and tasks cannot be created at, or moved to, a past date or time. Occasions can. A past event can still be edited if its time is not changed. Events imported from Google Calendar are not checked.
+- A time zone can be chosen per timed event. Times are shown in the phone's zone; the details screen also shows the event's own zone. All-day events and occasions stay on their calendar date everywhere. A change of the phone's zone is picked up when the app restarts.
+
+**Loading and opening**
+- One loader (the logo drawing itself) replaces the spinners. The opening animation is drawn in code, lasts 1.6 s, can be tapped away, is removed by a ringing alarm, and is skipped with reduced motion. The system splash is now a plain brand colour.
+
+**Photos** (only if free: they are)
+- Stored as 256 px pictures (data URLs, at most 200,000 characters) in Firestore, not Cloud Storage. Written only by `setProfilePhoto` and `setRoomPhoto`. Uses the system photo picker or camera app, so no permission is requested.
+- Any active member may change a room's photo. An uploaded profile photo replaces the Google one inside rooms.
+
+**To-do lists**
+- New checklists, separate from events and tasks; no dates or reminders. A **Lists** tab holds them.
+- Private until the owner shares the list with one room. Every active member then sees it; the owner sets view only or edit, for all and per member (default view only). Only the owner renames, shares or deletes it.
+- Written directly by the app; `firestore.rules` enforces access. When the owner leaves or is removed from the room, the list becomes private again. Deleting an account deletes its lists and the items it added to others.
+- No list notifications.
+
+**Dependency:** `image_picker` ^1.2 (flutter.dev, Apache-2.0 / BSD-3, native).
+
 ## 5. Conventions
 
 - Layers per feature: `domain` (entities, interfaces, use cases), `data` (storage, mappers, repository implementations), `presentation` (screens, providers, widgets).

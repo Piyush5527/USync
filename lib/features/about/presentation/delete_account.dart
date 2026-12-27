@@ -15,6 +15,7 @@ Future<void> deleteAccount(BuildContext context, WidgetRef ref) async {
     message: 'This cannot be undone.\n\n'
         '• Your events, tasks and occasions are deleted.\n'
         '• Your messages are deleted from every room.\n'
+        '• Your to-do lists, and items you added to others, are deleted.\n'
         '• Rooms you host pass to the longest-standing member.\n'
         '• Events already in Google Calendar stay there.',
     confirmLabel: 'Delete',
@@ -41,7 +42,7 @@ Future<void> deleteAccount(BuildContext context, WidgetRef ref) async {
       child: AlertDialog(
         content: Row(
           children: [
-            CircularProgressIndicator(),
+            AppLoader(size: 40),
             SizedBox(width: 24),
             Expanded(child: Text('Deleting your account…')),
           ],

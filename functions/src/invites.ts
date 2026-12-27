@@ -3,6 +3,7 @@ import { CallableRequest, onCall } from "firebase-functions/v2/https";
 import { db } from "./admin";
 import { INVITE_TTL_MS, MAX_ROOM_MEMBERS, REGION } from "./config";
 import { errorCodeOf, fail } from "./errors";
+import { ownProfile } from "./photos";
 import { assertInviteAttemptsAllowed, recordInviteFailure } from "./rateLimit";
 import {
   auditData,
@@ -11,7 +12,6 @@ import {
   memberData,
   memberRef,
   membershipRef,
-  profileOf,
   requireInviteId,
   requireRoomId,
   requireUid,
@@ -134,7 +134,7 @@ export const previewInvite = onCall(options, (request) =>
 export const joinRoom = onCall(options, (request) =>
   guarded(request, async (uid) => {
     const parsed = await lookUp(request.data?.token);
-    const profile = profileOf(request);
+    const profile = await ownProfile(uid, request);
     const { roomId, inviteId } = parsed;
 
     // One transaction: capacity, invitation and membership change together.
@@ -171,6 +171,7 @@ export const joinRoom = onCall(options, (request) =>
       tx.set(membershipRef(uid, roomId), {
         roomId,
         name: room.name,
+        photoUrl: room.photoUrl ?? null,
         role: "member",
         joinedAt: now,
       });

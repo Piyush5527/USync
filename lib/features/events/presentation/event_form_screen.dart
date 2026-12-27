@@ -5,10 +5,12 @@ import '../../../app/providers.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/time/calendar_date.dart';
+import '../../../core/time/time_zone_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../domain/event.dart';
 import '../domain/event_validator.dart';
 import 'event_labels.dart';
+import 'zone_labels.dart';
 import 'events_providers.dart';
 import '../../reminders/presentation/reminder_permission_prompt.dart';
 
@@ -126,6 +128,13 @@ class _EventFormState extends ConsumerState<_EventForm> {
     _date = widget.initialDate ?? now.date;
     _hour = (now.hour + 1) % 24;
     _minute = 0;
+    if (_category == EventCategory.event && !now.date.isBefore(_date)) {
+      // Late in the evening, the next full hour is tomorrow.
+      _date = now.hour == 23
+          ? CalendarDate.fromDateTime(
+              DateTime.utc(now.date.year, now.date.month, now.date.day + 1))
+          : now.date;
+    }
 
     switch (existing?.when) {
       case AllDayWhen(:final date):
@@ -167,7 +176,9 @@ class _EventFormState extends ConsumerState<_EventForm> {
 
   Future<void> _submit() async {
     final draft = _buildDraft();
-    final errors = ref.read(eventValidatorProvider).validate(draft);
+    final errors = ref
+        .read(eventValidatorProvider)
+        .validate(draft, existing: widget.existing);
     setState(() => _errors = errors);
     if (errors.isNotEmpty) return;
 
@@ -179,11 +190,22 @@ class _EventFormState extends ConsumerState<_EventForm> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  CalendarDate get _today {
+    final zones = ref.read(timeZoneServiceProvider);
+    return zones
+        .toWallTime(ref.read(clockProvider).now(), zones.deviceZoneId)
+        .date;
+  }
+
   Future<void> _pickDate() async {
+    // Only occasions may be put in the past; an old event keeps its date.
+    final earliest = _category == EventCategory.occasion
+        ? const CalendarDate(1900, 1, 1)
+        : (_date.isBefore(_today) ? _date : _today);
     final picked = await showDatePicker(
       context: context,
       initialDate: DateTime(_date.year, _date.month, _date.day),
-      firstDate: DateTime(1900),
+      firstDate: DateTime(earliest.year, earliest.month, earliest.day),
       lastDate: DateTime(2100),
     );
     if (picked != null) {
@@ -204,8 +226,35 @@ class _EventFormState extends ConsumerState<_EventForm> {
     }
   }
 
+  Future<void> _pickZone() async {
+    final zones = ref.read(timeZoneServiceProvider);
+    final at = ref.read(clockProvider).now();
+    final picked = await showSearchPicker(
+      context,
+      title: 'Time zone',
+      selected: _zone,
+      options: [
+        for (final id in {zones.deviceZoneId, ...zones.zoneIds})
+          (id: id, label: zoneLabel(zones, id, at)),
+      ],
+    );
+    if (picked != null) setState(() => _zone = picked);
+  }
+
+  /// What the chosen time reads on this phone, when the zones differ.
+  String? _inYourZone(TimeZoneService zones) {
+    final start = zones.toUtc(WallTime(_date, _hour, _minute), _zone);
+    final here = zones.toWallTime(start, zones.deviceZoneId);
+    if (here == WallTime(_date, _hour, _minute)) return null;
+    return 'Your time: ${formatDate(context, here.date)}, '
+        '${formatTime(context, here.hour, here.minute)}';
+  }
+
   void _changeCategory(EventCategory category) {
     setState(() {
+      if (category == EventCategory.event && _date.isBefore(_today)) {
+        _date = _today;
+      }
       _category = category;
       _allDay = category == EventCategory.occasion;
       _errors = const {};
@@ -235,6 +284,7 @@ class _EventFormState extends ConsumerState<_EventForm> {
     final isOccasion = _category == EventCategory.occasion;
     final theme = Theme.of(context);
     final noun = _category.label.toLowerCase();
+    final zones = ref.watch(timeZoneServiceProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -309,6 +359,7 @@ class _EventFormState extends ConsumerState<_EventForm> {
                 value: formatDate(context, _date, full: true),
                 icon: Icons.calendar_today_outlined,
                 onTap: _pickDate,
+                errorText: _allDay ? _error(EventField.when) : null,
               ),
               if (!_allDay) ...[
                 const SizedBox(height: AppSpacing.md),
@@ -320,7 +371,16 @@ class _EventFormState extends ConsumerState<_EventForm> {
                   errorText: _error(EventField.when),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                InfoBanner(icon: Icons.public, message: 'Time zone: $_zone'),
+                PickerField(
+                  label: 'Time zone',
+                  value: zoneLabel(zones, _zone, ref.read(clockProvider).now()),
+                  icon: Icons.public,
+                  onTap: _pickZone,
+                ),
+                if (_inYourZone(zones) case final here?) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  InfoBanner(icon: Icons.schedule, message: here),
+                ],
               ],
               if (isOccasion) ...[
                 const SizedBox(height: AppSpacing.sm),

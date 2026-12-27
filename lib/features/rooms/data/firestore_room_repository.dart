@@ -32,6 +32,7 @@ class FirestoreRoomRepository implements RoomRepository {
             roomId: doc.id,
             name: doc.data()['name'] as String? ?? '',
             role: _role(doc.data()['role']),
+            photoUrl: doc.data()['photoUrl'] as String?,
           ),
       ]..sort((a, b) => a.name.compareTo(b.name));
       return rooms;
@@ -48,6 +49,7 @@ class FirestoreRoomRepository implements RoomRepository {
         name: data['name'] as String? ?? '',
         hostUid: data['hostUid'] as String? ?? '',
         memberCount: (data['memberCount'] as num?)?.toInt() ?? 0,
+        photoUrl: data['photoUrl'] as String?,
       );
     }).handleError(_onError);
   }
