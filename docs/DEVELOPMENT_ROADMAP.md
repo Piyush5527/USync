@@ -149,7 +149,7 @@ Monetisation (Milestone 8):
 - [ ] What is free and what is paid. Proposed: all current features free; subscription removes ads and unlocks themes; reminders are never paid.
 - [ ] A subscription covers one person or a whole room.
 - [ ] Prices and launch countries.
-- [ ] Themes: which ones, whole app or chat only, chosen per person or per room.
+- [x] Themes: six, whole app, chosen per person (see `DECISIONS.md`, "Themes"). Which are paid is open.
 
 ## 7. Release readiness checklist
 - [ ] Google OAuth consent screen and scope verification requirements checked.

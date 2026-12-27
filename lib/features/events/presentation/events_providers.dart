@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/time/calendar_date.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../calendar_sync/presentation/calendar_sync_providers.dart';
 import '../../reminders/domain/reminder_planner.dart';
 import '../domain/event.dart';
 import '../domain/event_schedule.dart';
@@ -79,10 +82,14 @@ class EventEditor extends AutoDisposeAsyncNotifier<void> {
   }
 
   Future<bool> _run(Future<void> Function() action) async {
+    final calendar = ref.read(calendarSyncProvider.notifier);
     state = const AsyncLoading();
     state = await AsyncValue.guard(action);
     if (state.hasError) {
       ref.read(loggerProvider).error('events.editor_failed', state.error!);
+    } else {
+      // Not awaited: saving must not wait for Google.
+      unawaited(calendar.sync());
     }
     return !state.hasError;
   }

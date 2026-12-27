@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/time/calendar_date.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../calendar_sync/presentation/calendar_sync_button.dart';
 import '../domain/event.dart';
 import '../domain/event_schedule.dart';
 import 'calendar_tab.dart';
@@ -22,6 +23,7 @@ class EventsScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Events'),
+          actions: const [CalendarSyncButton()],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Calendar'),

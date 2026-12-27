@@ -60,6 +60,11 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Dinner at 8');
     await tester.tap(find.byTooltip('Send'));
     await tester.pumpAndSettle();
+    // The demo store finishes only when real time is allowed to pass.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.text('No messages yet'), findsNothing);
+    expect(find.widgetWithText(TextField, 'Dinner at 8'), findsNothing);
     expect(find.textContaining('Dinner at 8'), findsOneWidget);
   });
 }

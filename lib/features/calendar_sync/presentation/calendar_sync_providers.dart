@@ -37,12 +37,16 @@ class CalendarSyncController extends Notifier<CalendarSyncState> {
   DateTime? _lastAttempt;
   String? _uid;
 
+  /// A change arrived while a sync was running.
+  bool _again = false;
+
   CalendarSyncStore get _store => ref.read(calendarSyncStoreProvider);
 
   @override
   CalendarSyncState build() {
     _uid = ref.watch(currentUserProvider.select((user) => user?.uid));
     _lastAttempt = null;
+    _again = false;
     final uid = _uid;
     return CalendarSyncState(
         connection: uid == null ? null : _store.connection(uid));
@@ -97,10 +101,17 @@ class CalendarSyncController extends Notifier<CalendarSyncState> {
     await sync();
   }
 
-  Future<void> sync({bool interactive = false}) async {
+  /// Returns what went wrong, or null. While a sync is already running, asks
+  /// it to run once more instead.
+  Future<String?> sync({bool interactive = false}) async {
     final uid = _uid;
     final connection = state.connection;
-    if (uid == null || connection == null || state.busy) return;
+    if (uid == null || connection == null) return null;
+    if (state.busy) {
+      _again = true;
+      return null;
+    }
+    _again = false;
     _lastAttempt = ref.read(clockProvider).now();
     state = CalendarSyncState(connection: connection, busy: true);
     try {
@@ -111,7 +122,7 @@ class CalendarSyncController extends Notifier<CalendarSyncState> {
           .sync(uid, api, connection.calendarId);
       final synced = connection.syncedAt(ref.read(clockProvider).now());
       await _store.saveConnection(uid, synced);
-      if (_uid != uid) return;
+      if (_uid != uid) return null;
       state = CalendarSyncState(
         connection: synced,
         problem: failed == 0
@@ -120,8 +131,14 @@ class CalendarSyncController extends Notifier<CalendarSyncState> {
                 'synced and will be tried again.',
       );
     } on Object catch (e) {
-      if (_uid == uid) _fail(connection, e);
+      if (_uid != uid) return null;
+      // So that the next time the app is opened tries again.
+      _lastAttempt = null;
+      _fail(connection, e);
+      return state.problem;
     }
+    if (_again && _uid == uid) return sync();
+    return state.problem;
   }
 
   /// Stops syncing. Nothing is deleted on either side.

@@ -13,10 +13,12 @@ class UsyncApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = ref.watch(skinProvider);
+    final font = ref.watch(fontProvider);
     return MaterialApp.router(
       title: 'USync',
-      theme: AppTheme.light(font: ref.watch(fontProvider)),
-      darkTheme: AppTheme.dark(font: ref.watch(fontProvider)),
+      theme: AppTheme.light(skin: skin, font: font),
+      darkTheme: AppTheme.dark(skin: skin, font: font),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
       builder: (_, child) => CalendarAutoSync(

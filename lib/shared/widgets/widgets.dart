@@ -2,6 +2,7 @@ export 'bottom_action.dart';
 export 'doodle_background.dart';
 export 'double_back_to_exit.dart';
 export 'slots_bar.dart';
+export 'skin_picker.dart';
 export 'month_calendar.dart';
 export 'dialog_actions.dart';
 export 'list_group.dart';

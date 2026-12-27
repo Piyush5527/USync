@@ -1,42 +1,17 @@
 import 'package:flutter/material.dart';
 
-/// A faint doodle wallpaper, drawn in code.
+import '../../app/theme/app_skin.dart';
+
+const _pageStrength = 0.12;
+const _chatStrength = 0.17;
+
+/// The chat wallpaper: the theme's own, or faint doodles.
 class DoodleBackground extends StatelessWidget {
   const DoodleBackground({super.key, required this.child});
 
   final Widget child;
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    return ColoredBox(
-      color: dark
-          ? theme.scaffoldBackgroundColor
-          : theme.colorScheme.surfaceContainerHighest,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          RepaintBoundary(
-            child: CustomPaint(
-              painter: _DoodlePainter(
-                  theme.colorScheme.onSurface.withValues(alpha: 0.06)),
-            ),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-class _DoodlePainter extends CustomPainter {
-  const _DoodlePainter(this.color);
-
-  final Color color;
-
-  static const _cell = 56.0;
-  static const _icons = [
+  static const _doodles = [
     Icons.favorite_border,
     Icons.chat_bubble_outline,
     Icons.star_border,
@@ -48,9 +23,90 @@ class _DoodlePainter extends CustomPainter {
   ];
 
   @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final skin = theme.extension<SkinStyle>();
+    if (skin != null && skin.icons.isNotEmpty) {
+      return _Wallpaper(
+        color: skin.background,
+        ink: skin.ink.withValues(alpha: _chatStrength),
+        icons: skin.icons,
+        child: child,
+      );
+    }
+    return _Wallpaper(
+      color: theme.brightness == Brightness.dark
+          ? theme.scaffoldBackgroundColor
+          : theme.colorScheme.surfaceContainerHighest,
+      ink: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+      icons: _doodles,
+      child: child,
+    );
+  }
+}
+
+/// Behind a whole page; plain unless the theme has a wallpaper.
+class SkinBackground extends StatelessWidget {
+  const SkinBackground({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = Theme.of(context).extension<SkinStyle>()!;
+    return _Wallpaper(
+      color: skin.background,
+      ink: skin.ink.withValues(alpha: _pageStrength),
+      icons: skin.icons,
+      child: child,
+    );
+  }
+}
+
+/// Keeps the same widget tree with or without icons, so switching themes does
+/// not reset the page.
+class _Wallpaper extends StatelessWidget {
+  const _Wallpaper({
+    required this.color,
+    required this.ink,
+    required this.icons,
+    required this.child,
+  });
+
+  final Color color;
+  final Color ink;
+  final List<IconData> icons;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: color,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: icons.isEmpty ? null : _IconPainter(icons, ink),
+              ),
+            ),
+            child,
+          ],
+        ),
+      );
+}
+
+class _IconPainter extends CustomPainter {
+  const _IconPainter(this.icons, this.color);
+
+  final List<IconData> icons;
+  final Color color;
+
+  static const _cell = 56.0;
+
+  @override
   void paint(Canvas canvas, Size size) {
     final glyphs = [
-      for (final icon in _icons)
+      for (final icon in icons)
         TextPainter(
           text: TextSpan(
             text: String.fromCharCode(icon.codePoint),
@@ -62,9 +118,9 @@ class _DoodlePainter extends CustomPainter {
     ];
     for (var row = 0; row * _cell < size.height; row++) {
       for (var column = 0; column * _cell < size.width + _cell; column++) {
-        final n = row * 3 + column * 5;
+        final n = row * 3 + column * 7;
         canvas.save();
-        // Every other row is shifted and each doodle tilted a little.
+        // Every other row is shifted and each icon tilted a little.
         canvas.translate(
           column * _cell - (row.isOdd ? _cell / 2 : 0) + _cell / 2,
           row * _cell + _cell / 2,
@@ -81,5 +137,6 @@ class _DoodlePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DoodlePainter old) => old.color != color;
+  bool shouldRepaint(_IconPainter old) =>
+      old.color != color || old.icons != icons;
 }

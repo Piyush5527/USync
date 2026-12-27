@@ -61,8 +61,17 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           AppAccordion(
             title: 'Appearance',
-            icon: Icons.dark_mode_outlined,
+            icon: Icons.palette_outlined,
             children: [
+              Text('Theme', style: theme.textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.sm),
+              SkinPicker(
+                selected: ref.watch(skinProvider),
+                onSelected: (skin) => ref.read(skinProvider.notifier).set(skin),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text('Light or dark', style: theme.textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.sm),
               SegmentedButton<ThemeMode>(
                 segments: const [
                   ButtonSegment(value: ThemeMode.system, label: Text('Phone')),

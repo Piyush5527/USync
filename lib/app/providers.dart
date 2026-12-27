@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'theme/app_theme.dart';
+import 'theme/app_skin.dart';
 import 'theme/theme_mode_store.dart';
 
 import '../core/logging/app_logger.dart';
@@ -127,6 +128,19 @@ class ThemeModeController extends Notifier<ThemeMode> {
   Future<void> set(ThemeMode mode) async {
     state = mode;
     await ref.read(themeModeStoreProvider).save(mode);
+  }
+}
+
+final skinProvider =
+    NotifierProvider<SkinController, AppSkin>(SkinController.new);
+
+class SkinController extends Notifier<AppSkin> {
+  @override
+  AppSkin build() => ref.watch(themeModeStoreProvider).loadSkin();
+
+  Future<void> set(AppSkin skin) async {
+    state = skin;
+    await ref.read(themeModeStoreProvider).saveSkin(skin);
   }
 }
 

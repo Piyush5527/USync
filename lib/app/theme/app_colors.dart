@@ -50,6 +50,76 @@ abstract final class AppColors {
     inverseSurface: Color(0xFFEDF2F3),
     onInverseSurface: Color(0xFF0F1416),
   );
+
+  /// Dark text on the light primaries of dark mode.
+  static const onDarkPrimary = Color(0xFF14181A);
+
+  static const racing = SkinPalette(
+    tint: Color(0xFF3A3F47),
+    primary: Color(0xFFB3121B),
+    container: Color(0xFFFBDDDD),
+    onContainer: Color(0xFF5C060B),
+    darkPrimary: Color(0xFFFF8A80),
+    darkContainer: Color(0xFF5A1519),
+    darkOnContainer: Color(0xFFFFDAD6),
+  );
+
+  static const love = SkinPalette(
+    tint: Color(0xFFB0245A),
+    primary: Color(0xFFB0245A),
+    container: Color(0xFFFCDCE8),
+    onContainer: Color(0xFF55072A),
+    darkPrimary: Color(0xFFFFB1C8),
+    darkContainer: Color(0xFF611536),
+    darkOnContainer: Color(0xFFFFD9E3),
+  );
+
+  static const space = SkinPalette(
+    tint: Color(0xFF4A3DB8),
+    primary: Color(0xFF4A3DB8),
+    container: Color(0xFFE4E0FC),
+    onContainer: Color(0xFF1D1566),
+    darkPrimary: Color(0xFFBFB6FF),
+    darkContainer: Color(0xFF2F2673),
+    darkOnContainer: Color(0xFFE4E0FF),
+  );
+
+  static const forest = SkinPalette(
+    tint: Color(0xFF2F6B35),
+    primary: Color(0xFF2F6B35),
+    container: Color(0xFFDCEFD9),
+    onContainer: Color(0xFF0F3A16),
+    darkPrimary: Color(0xFF9AD49A),
+    darkContainer: Color(0xFF1E4A25),
+    darkOnContainer: Color(0xFFC4EFC0),
+  );
+
+  static const ocean = SkinPalette(
+    tint: Color(0xFF0A63B0),
+    primary: Color(0xFF0A63B0),
+    container: Color(0xFFD6E9FB),
+    onContainer: Color(0xFF05335C),
+    darkPrimary: Color(0xFF93CBFF),
+    darkContainer: Color(0xFF0E4572),
+    darkOnContainer: Color(0xFFD1E8FF),
+  );
+}
+
+/// The colours a theme changes. `tint` is washed over the neutrals.
+@immutable
+class SkinPalette {
+  const SkinPalette({
+    required this.tint,
+    required this.primary,
+    required this.container,
+    required this.onContainer,
+    required this.darkPrimary,
+    required this.darkContainer,
+    required this.darkOnContainer,
+  });
+
+  final Color tint, primary, container, onContainer;
+  final Color darkPrimary, darkContainer, darkOnContainer;
 }
 
 /// Strong colour belongs to priority alone. Levels are 1 to 3.

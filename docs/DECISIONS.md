@@ -222,6 +222,8 @@ Defaults chosen while building:
 - A conflict is when both sides changed those values since the last sync; a priority change alone does not count. A deletion beats an edit.
 - Occasions become one yearly Google series. Repeating Google events arrive as separate dated events.
 - Disconnect revokes access and deletes nothing on either side. Changing calendar leaves the old copies where they are.
+- **Changed (owner, 2026-12-27):** sync also runs straight after an event or occasion is saved or deleted in the app. A sync button sits at the top right of Events while a calendar is connected. Marking a task done is not synced.
+- A change made while a sync is running makes it run once more. After a failed sync, the next time the app is opened tries again without waiting 5 minutes.
 
 ## Task completion and two widgets (owner request, 2026-12-26)
 
@@ -240,6 +242,15 @@ Defaults chosen while building:
 - Public name and email are blank in `lib/core/config/app_info.dart` and `[...]` in `hosting/` until the owner provides them.
 - Web pages on Firebase Hosting (`hosting/`): privacy, terms, delete-account. **Drafts: not legal advice; the owner reviews them before release.** The privacy draft says the app is not directed at children under 18 (to confirm).
 - New packages: `url_launcher` 6.3 (flutter.dev, BSD-3, native) and `package_info_plus` 10.2 (BSD-3, native), for links and the version.
+
+## Themes (owner approved 2026-12-27)
+
+- Default, Racing, Love, Space, Forest, Ocean, chosen in Settings > Appearance. Light and dark stay separate and work with each.
+- Saved on the phone only; not shared with a room, no server changes.
+- A theme changes colours and adds a faint wallpaper of Material icons on every screen, stronger in chat. Default is unchanged. No image files.
+- Priority and error colours are the same in every theme. Racing's red buttons make a red Very high mark stand out less; its label stays.
+- This extends the design system, which defines one look. Home-screen widgets and notifications are not themed.
+- All themes are free for now; selling them is M8.
 
 ## 5. Conventions
 
