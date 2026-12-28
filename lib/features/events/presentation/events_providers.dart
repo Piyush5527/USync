@@ -10,6 +10,7 @@ import '../../calendar_sync/presentation/calendar_sync_providers.dart';
 import '../../reminders/domain/reminder_planner.dart';
 import '../domain/event.dart';
 import '../domain/event_schedule.dart';
+import '../domain/next_occurrence.dart';
 
 final eventsProvider = StreamProvider.autoDispose<List<Event>>((ref) {
   final user = ref.watch(currentUserProvider);
@@ -61,14 +62,17 @@ class EventEditor extends AutoDisposeAsyncNotifier<void> {
   @override
   Future<void> build() async {}
 
-  Future<bool> save(EventDraft draft, {Event? existing}) {
-    return _run(() async {
+  /// Returns the saved item, or null if saving failed.
+  Future<Event?> save(EventDraft draft, {Event? existing}) async {
+    Event? saved;
+    final ok = await _run(() async {
       final user = ref.read(currentUserProvider);
       if (user == null) throw const PermissionDeniedFailure();
-      await ref
+      saved = await ref
           .read(saveEventUseCaseProvider)
           .call(uid: user.uid, draft: draft, existing: existing);
     });
+    return ok ? saved : null;
   }
 
   Future<bool> delete(String eventId) {
@@ -103,16 +107,45 @@ class TaskCompletion {
 
   final Ref _ref;
 
-  Future<void> setDone(Event event, bool done) async {
+  /// A repeating task is done one time only; [endSeries] stops it for good.
+  /// Returns the date that was marked, if it was a repeat.
+  Future<CalendarDate?> setDone(Event event, bool done) async {
+    final now = _ref.read(clockProvider).now();
+    final zones = _ref.read(timeZoneServiceProvider);
+    // An ended series has no repeat to mark; it is restarted instead.
+    final oneTime = event.isSeries && !event.isDone;
+    final current = oneTime ? currentOccurrence(event, now, zones) : null;
+    final occurrence =
+        !oneTime ? null : (done ? current?.date : event.doneThrough);
+    await _save(event, done, occurrence);
+    if (done) await _stopReminding(event, now);
+    return occurrence;
+  }
+
+  Future<void> endSeries(Event event) async {
+    await _save(event, true, null);
+    await _stopReminding(event, _ref.read(clockProvider).now());
+  }
+
+  Future<void> _save(Event event, bool done, CalendarDate? occurrence) async {
     final user = _ref.read(currentUserProvider);
     if (user == null) throw const PermissionDeniedFailure();
+    final calendar = _ref.read(calendarSyncProvider.notifier);
     await _ref
         .read(setEventDoneUseCaseProvider)
-        .call(uid: user.uid, event: event, done: done);
-    if (!done) return;
-    // Also removes a reminder that is showing or ringing right now.
-    final start = reminderStart(
-        event, DateTime.utc(1970), _ref.read(timeZoneServiceProvider));
+        .call(uid: user.uid, event: event, done: done, occurrence: occurrence);
+    // An ended or restarted series changes its copy in Google too.
+    if (event.isSeries && occurrence == null) unawaited(calendar.sync());
+  }
+
+  /// Also removes a reminder that is showing or ringing right now.
+  Future<void> _stopReminding(Event event, DateTime now) async {
+    final zones = _ref.read(timeZoneServiceProvider);
+    final today = zones.toWallTime(now, zones.deviceZoneId).date;
+    final from = event.isRecurring
+        ? zones.toUtc(WallTime(today, 0, 0), zones.deviceZoneId)
+        : DateTime.utc(1970);
+    final start = reminderStart(event, from, zones);
     if (start == null) return;
     try {
       await _ref

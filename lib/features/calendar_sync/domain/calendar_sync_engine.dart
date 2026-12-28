@@ -57,7 +57,11 @@ class CalendarSyncEngine {
     final from = DateTime.utc(now.year, now.month - syncMonthsBack, now.day);
     final to = DateTime.utc(now.year, now.month + syncMonthsAhead, now.day);
 
-    final local = {for (final e in await _loadEvents(uid)) e.id: e};
+    // To-dos without a date have no place on a calendar.
+    final local = {
+      for (final e in await _loadEvents(uid))
+        if (!e.isUndated) e.id: e
+    };
     final links = _store.links(uid);
     final listed = await api.events(calendarId, from, to);
 
@@ -165,7 +169,7 @@ class CalendarSyncEngine {
             title: local.title,
             description: local.description,
             when: local.when,
-            yearly: local.isRecurring,
+            rrule: _rruleFor(local),
           );
           links[id] = SyncLink(googleId, _hash(_contentOf(local)));
         }
@@ -195,7 +199,9 @@ class CalendarSyncEngine {
     }
 
     final ours = _contentOf(local);
+    final rrule = _newRrule(local, remote);
     if (ours == theirs) {
+      if (rrule != null) await api.update(calendarId, remote, rrule: rrule);
       links[id] = SyncLink(remote.id, _hash(ours));
       return;
     }
@@ -207,6 +213,7 @@ class CalendarSyncEngine {
         : theirChange;
 
     if (takeTheirs) {
+      if (rrule != null) await api.update(calendarId, remote, rrule: rrule);
       await _events.save(uid, _merged(local, theirs));
       links[id] = SyncLink(remote.id, _hash(theirs));
     } else {
@@ -217,9 +224,52 @@ class CalendarSyncEngine {
         description:
             ours.description == theirs.description ? null : ours.description,
         when: ours.when == theirs.when ? null : ours.when,
+        rrule: rrule,
       );
       links[id] = SyncLink(remote.id, _hash(ours));
     }
+  }
+
+  /// Google's form of how an event repeats; null when it does not.
+  String? _rruleFor(Event event) {
+    final recurrence = event.recurrence;
+    if (recurrence == null) return null;
+    var rule = recurrence.rrule;
+
+    final day = switch (event.when) {
+      AllDayWhen(:final date) => date.day,
+      TimedWhen(:final startUtc, :final timeZone) =>
+        _zones.toWallTime(startUtc, timeZone).date.day,
+      UndatedWhen() => 1,
+    };
+    // Short months use their last day, as the app does.
+    if (recurrence.frequency == RecurrenceFrequency.monthly && day > 28) {
+      final days = [for (var d = 28; d <= day; d++) d].join(',');
+      rule = '$rule;BYMONTHDAY=$days;BYSETPOS=-1';
+    }
+
+    final ended = event.completedAt?.toUtc();
+    if (event.isSeries && ended != null) {
+      String two(int v) => v.toString().padLeft(2, '0');
+      final date = '${ended.year}${two(ended.month)}${two(ended.day)}';
+      final time =
+          'T${two(ended.hour)}${two(ended.minute)}${two(ended.second)}Z';
+      rule = '$rule;UNTIL=$date${event.when is AllDayWhen ? '' : time}';
+    }
+    return rule;
+  }
+
+  /// The repeat to send to Google: null to leave it, empty to stop it. A
+  /// later change made in Google is left alone.
+  String? _newRrule(Event local, RemoteEvent remote) {
+    if (local.isFromGoogle) return null;
+    if (remote.updated?.isAfter(local.updatedAt) ?? false) return null;
+    (String?, bool) shape(String? rule) => (
+          RegExp('FREQ=[A-Z]+').firstMatch(rule ?? '')?.group(0),
+          rule?.contains('UNTIL=') ?? false,
+        );
+    final ours = _rruleFor(local);
+    return shape(ours) == shape(remote.rrule) ? null : ours ?? '';
   }
 
   bool _inWindow(Event event, DateTime from, DateTime to) {
@@ -227,7 +277,9 @@ class CalendarSyncEngine {
     final start = switch (event.when) {
       TimedWhen(:final startUtc) => startUtc,
       AllDayWhen(:final date) => DateTime.utc(date.year, date.month, date.day),
+      UndatedWhen() => null,
     };
+    if (start == null) return false;
     return !start.isBefore(from) && start.isBefore(to);
   }
 
@@ -298,6 +350,7 @@ class CalendarSyncEngine {
       AllDayWhen(:final date) => date.toIso(),
       TimedWhen(:final startUtc, :final timeZone) =>
         '${startUtc.millisecondsSinceEpoch} $timeZone',
+      UndatedWhen() => '',
     };
     var hash = 0xcbf29ce484222325;
     for (final byte in utf8

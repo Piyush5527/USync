@@ -30,7 +30,7 @@ class RemoteEvent {
     this.updated,
     this.seriesId,
     this.usyncId,
-    this.yearly = false,
+    this.rrule,
   });
 
   final String id;
@@ -50,7 +50,11 @@ class RemoteEvent {
 
   /// The USync event this was copied from.
   final String? usyncId;
-  final bool yearly;
+
+  /// How it repeats, without the `RRULE:` prefix.
+  final String? rrule;
+
+  bool get yearly => rrule?.contains('FREQ=YEARLY') ?? false;
 }
 
 /// A connection to one Google account.
@@ -72,16 +76,17 @@ abstract interface class CalendarApi {
     required String title,
     required String description,
     required EventWhen when,
-    required bool yearly,
+    String? rrule,
   });
 
-  /// Changes only the values given.
+  /// Changes only the values given; an empty [rrule] stops the repeating.
   Future<void> update(
     String calendarId,
     RemoteEvent current, {
     String? title,
     String? description,
     EventWhen? when,
+    String? rrule,
   });
 
   Future<void> delete(String calendarId, String eventId);

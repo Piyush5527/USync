@@ -39,7 +39,7 @@ users/{uid}/personalEvents/{eventId}
   endAtUtc
   timeZone
   allDay
-  recurrenceRule
+  recurrenceRule     # FREQ=DAILY | WEEKLY | MONTHLY for tasks, YEARLY for occasions
   scope: "personal"
   source: "app" | "google"
   googleCalendarId
@@ -50,7 +50,9 @@ users/{uid}/personalEvents/{eventId}
   createdAt
   updatedAt
   deletedAt
-  completedAt        # tasks only; absent until marked done
+  completedAt        # tasks only; absent until marked done or the series is ended
+  doneThrough        # "YYYY-MM-DD"; latest repeat marked done on its own
+                     # A to-do with no date: allDay false, date/startAtUtc/timeZone null
 
 rooms/{roomId}
   name

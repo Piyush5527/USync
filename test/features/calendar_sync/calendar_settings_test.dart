@@ -31,9 +31,8 @@ Future<void> _createOccasion(WidgetTester tester, String title) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('Create'));
   await tester.pumpAndSettle();
-  await tester.enterText(find.widgetWithText(TextField, 'Title'), title);
-  await tester.tap(find.byType(FilledButton).last);
-  await tester.pumpAndSettle();
+  await enterTitle(tester, title);
+  await saveSheet(tester);
 }
 
 void main() {

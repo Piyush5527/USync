@@ -8,7 +8,8 @@ import '../../../core/errors/failure.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../calendar_sync/presentation/calendar_sync_providers.dart';
 import '../domain/event.dart';
-import 'event_form_screen.dart';
+import '../domain/next_occurrence.dart';
+import 'event_sheet.dart';
 import 'event_labels.dart';
 import 'events_providers.dart';
 import 'toggle_done.dart';
@@ -31,7 +32,7 @@ class EventDetailsScreen extends ConsumerWidget {
             IconButton(
               tooltip: 'Edit',
               icon: const Icon(Icons.edit_outlined),
-              onPressed: () => showEventFormDialog(context, eventId: eventId),
+              onPressed: () => _edit(context, event),
             ),
             IconButton(
               tooltip: 'Delete',
@@ -53,6 +54,13 @@ class EventDetailsScreen extends ConsumerWidget {
             : _Details(event: event),
       ),
     );
+  }
+
+  Future<void> _edit(BuildContext context, Event event) async {
+    final router = GoRouter.of(context);
+    final saved = await showEventSheet(context, existing: event);
+    // Removing the date replaces the item, so this page is out of date.
+    if (saved != null && saved.id != event.id) router.pop();
   }
 
   Future<void> _confirmDelete(
@@ -93,8 +101,17 @@ class _Details extends ConsumerWidget {
     final zones = ref.watch(timeZoneServiceProvider);
     final priority = event.priority;
 
+    final now = ref.watch(clockProvider).now();
+    final series = event.isSeries && !event.isDone;
+    final current = series ? currentOccurrence(event, now, zones) : null;
+    final doneThrough = event.doneThrough;
+    final doneOnce = series &&
+        doneThrough != null &&
+        !doneThrough.isBefore(zones.toWallTime(now, zones.deviceZoneId).date);
+
     // Times are shown as this phone reads them.
     final (whenText, zoneText) = switch (event.when) {
+      UndatedWhen() => ('No date, so no reminder', null),
       AllDayWhen(:final date) => (
           '${formatDate(context, date, full: true)} · All day',
           null
@@ -125,20 +142,51 @@ class _Details extends ConsumerWidget {
           children: [
             AppBadge(label: event.category.label),
             const AppBadge(label: 'Personal', icon: Icons.lock_outline),
-            if (event.isRecurring)
-              const AppBadge(label: 'Every year', icon: Icons.repeat),
-            if (priority != null) PriorityBadge(priority),
+            if (event.recurrence case final rule?)
+              AppBadge(label: rule.frequency.label, icon: Icons.repeat),
+            if (priority != null && !event.isUndated) PriorityBadge(priority),
             if (event.isDone)
-              const AppBadge(label: 'Done', icon: Icons.check_circle_outline),
+              AppBadge(
+                  label: event.isSeries ? 'Ended' : 'Done',
+                  icon: Icons.check_circle_outline),
             if (event.isFromGoogle)
               const AppBadge(
                   label: 'From Google Calendar', icon: Icons.cloud_outlined),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
-        if (event.category == EventCategory.event) ...[
+        if (series) ...[
+          if (current != null) ...[
+            AppButton(
+              label: 'Done this time',
+              icon: Icons.check,
+              onPressed: () => toggleDone(context, ref, event, done: true),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (doneOnce) ...[
+            AppButton(
+              label: 'Undo last done',
+              icon: Icons.undo,
+              variant: AppButtonVariant.secondary,
+              onPressed: () => toggleDone(context, ref, event, done: false),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           AppButton(
-            label: event.isDone ? 'Mark as not done' : 'Mark done',
+            label: 'End series',
+            icon: Icons.event_busy,
+            variant: AppButtonVariant.secondary,
+            onPressed: () => _confirmEnd(context, ref, event),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ] else if (event.category == EventCategory.event) ...[
+          AppButton(
+            label: !event.isDone
+                ? 'Mark done'
+                : event.isSeries
+                    ? 'Restart series'
+                    : 'Mark as not done',
             icon: event.isDone ? Icons.undo : Icons.check,
             variant: event.isDone
                 ? AppButtonVariant.secondary
@@ -152,9 +200,14 @@ class _Details extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _DetailRow(icon: Icons.event, text: whenText),
+              if (current != null)
+                _DetailRow(
+                    icon: Icons.repeat,
+                    text:
+                        'Next: ${formatDate(context, current.date, full: true)}'),
               if (zoneText != null)
                 _DetailRow(icon: Icons.public, text: zoneText),
-              if (priority != null)
+              if (priority != null && !event.isUndated)
                 _DetailRow(icon: priority.icon, text: priority.behavior),
               if (event.description.isNotEmpty)
                 _DetailRow(icon: Icons.notes, text: event.description),
@@ -168,6 +221,25 @@ class _Details extends ConsumerWidget {
         ),
       ],
     );
+  }
+}
+
+Future<void> _confirmEnd(
+    BuildContext context, WidgetRef ref, Event event) async {
+  final toast = AppToast.of(context);
+  final completion = ref.read(taskCompletionProvider);
+  final confirmed = await showConfirmDialog(
+    context,
+    title: 'End "${event.title}"?',
+    message: 'It stops repeating and reminding. You can restart it later.',
+    confirmLabel: 'End series',
+  );
+  if (!confirmed) return;
+  try {
+    await completion.endSeries(event);
+    toast.show('Series ended');
+  } on Object catch (e) {
+    toast.show(failureMessage(e));
   }
 }
 

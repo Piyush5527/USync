@@ -76,13 +76,13 @@ void main() {
     );
   });
 
-  test('events need a priority; occasions must not have one', () {
+  test('events need a priority; occasions may have one', () {
     expect(validator.validate(draft(priority: null)),
         {EventField.priority: EventValidationError.priorityRequired});
     expect(
       validator.validate(draft(
           category: EventCategory.occasion, priority: EventPriority.high)),
-      {EventField.priority: EventValidationError.priorityNotAllowed},
+      {},
     );
   });
 

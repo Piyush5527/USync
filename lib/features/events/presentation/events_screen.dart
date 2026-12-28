@@ -9,7 +9,7 @@ import '../../calendar_sync/presentation/calendar_sync_button.dart';
 import '../domain/event.dart';
 import '../domain/event_schedule.dart';
 import 'calendar_tab.dart';
-import 'event_form_screen.dart';
+import 'event_sheet.dart';
 import 'events_providers.dart';
 import 'widgets/event_card.dart';
 
@@ -39,10 +39,9 @@ class EventsScreen extends ConsumerWidget {
           builder: (context) => FloatingActionButton.extended(
             onPressed: () {
               final tab = DefaultTabController.of(context).index;
-              showEventFormDialog(
+              showEventSheet(
                 context,
-                category:
-                    tab == 1 ? EventCategory.occasion : EventCategory.event,
+                category: tab == 1 ? EventCategory.occasion : null,
                 // From the calendar, start on the chosen day.
                 date: tab == 0 ? ref.read(selectedDayProvider) : null,
               );
@@ -83,7 +82,7 @@ class _OccasionsTab extends ConsumerWidget {
                 'Add birthdays, anniversaries and other dates that repeat every year.',
             actionLabel: 'Create occasion',
             onAction: () =>
-                showEventFormDialog(context, category: EventCategory.occasion),
+                showEventSheet(context, category: EventCategory.occasion),
           );
         }
         return ListView(
@@ -151,15 +150,15 @@ class _TasksTab extends ConsumerWidget {
           return EmptyState(
             icon: Icons.event_available_outlined,
             title: 'Nothing scheduled',
-            message: 'Add an event or task with a date, a time and a priority.',
-            actionLabel: 'Create event',
-            onAction: () =>
-                showEventFormDialog(context, category: EventCategory.event),
+            message: 'Add a to-do, and turn on "Notify me" to be reminded.',
+            actionLabel: 'Create to-do',
+            onAction: () => showEventSheet(context),
           );
         }
         return ListView(
           padding: _listPadding,
           children: [
+            ..._flatList(context, 'To-dos', schedule.todos),
             ..._sections(
               context,
               [for (final group in schedule.upcoming) ...group.items],

@@ -291,6 +291,32 @@ Defaults chosen while building:
 - It works only in builds that contain it, and it does not stop requests made by other means. To stop everything, publish deny-all Firestore rules in the console.
 - **Dependency:** `firebase_remote_config` ^7.2 (FlutterFire, BSD-3, native).
 
+## Quick add, repeats and to-dos (owner, 2026-12-28)
+
+Owner decisions:
+
+- One add sheet: a title and "Notify me". Notify me opens the schedule sheet (calendar or date wheels, time wheels, Repeat, priority).
+- Without Notify me the item is a **to-do with no date**: its own section under Events & Tasks, not on the calendar.
+- Repeat: Never, Every day, Every week, Every month, Every year. **Every year makes it an Occasion.**
+- Done on a repeating task covers **that time only**; "End series" in the app stops it.
+- Description, time zone and All day are under "More options" / "Add description".
+
+Defaults chosen by the implementation (change if wrong):
+
+- Occasions may now have High or Very high priority. Normal behaves as before.
+- A month without the chosen day (31st) uses its last day.
+- Repeats queued ahead: 14 daily, 8 weekly, 6 monthly, 1 yearly; 200 reminders in total. They are topped up when the app is opened.
+- "This time" means today's repeat even if its time has passed, else the next one.
+- A repeating task may start today at a time already gone.
+- Removing the reminder from a dated item replaces it with a new to-do, so its Google copy is deleted. Items imported from Google keep their date.
+- Google Calendar gets the repeat rule; an ended series gets an end date. Undated to-dos are never sent.
+- The widget lists repeating tasks for the next 62 days.
+- Done on a notification stops that reminder on this phone only; it does not tick the item in the app (unchanged, still open).
+
+## Cloud Function speed (2026-12-28)
+
+Measured: a warm function answers in about 0.2 s, a cold one in 1.9 to 2.7 s. The code is not the cost, so nothing was changed. Options, not taken: keep one instance always on (billed continuously), or merge the functions into one so that a warm instance serves every action.
+
 ## 5. Conventions
 
 - Layers per feature: `domain` (entities, interfaces, use cases), `data` (storage, mappers, repository implementations), `presentation` (screens, providers, widgets).
@@ -363,6 +389,8 @@ firebase deploy --only functions,firestore:rules --project usync-bf679
 ## 9. Known limitations
 
 - Calendar sync has not been run against Google or on a device.
+- Repeating reminders stop after the queued ones (about two weeks for daily) until the app is opened again.
+- The repeat rules sent to Google have been tested only against the in-memory calendar.
 - Calendar sync only happens while the app is open: a change made in Google does not reach reminders or the widget until then.
 - An imported event can be reminded twice, by Google Calendar and by USync.
 - Multi-day Google events show on their first day only.

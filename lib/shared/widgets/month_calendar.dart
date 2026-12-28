@@ -11,6 +11,8 @@ class MonthCalendar extends StatelessWidget {
     required this.today,
     required this.markers,
     required this.onSelected,
+    this.firstDate,
+    this.onTitleTap,
   });
 
   /// The month shown is the month of this day.
@@ -20,6 +22,15 @@ class MonthCalendar extends StatelessWidget {
   /// Dot colours per day, most important first.
   final Map<CalendarDate, List<Color>> markers;
   final ValueChanged<CalendarDate> onSelected;
+
+  /// Earlier days cannot be chosen.
+  final CalendarDate? firstDate;
+
+  /// When set, the month and year are one button instead of two lists.
+  final VoidCallback? onTitleTap;
+
+  bool _tooEarly(CalendarDate date) =>
+      firstDate != null && date.isBefore(firstDate!);
 
   static const firstYear = 1900;
   static const lastYear = 2100;
@@ -34,8 +45,14 @@ class MonthCalendar extends StatelessWidget {
     if (target.year < firstYear || target.year > lastYear) return;
     final isThisMonth =
         target.year == today.year && target.month == today.month;
-    onSelected(
-        isThisMonth ? today : CalendarDate(target.year, target.month, 1));
+    var date = isThisMonth ? today : CalendarDate(target.year, target.month, 1);
+    if (_tooEarly(date)) {
+      final first = firstDate!;
+      // Nothing to show in a month that is wholly over.
+      if (target.year != first.year || target.month != first.month) return;
+      date = first;
+    }
+    onSelected(date);
   }
 
   void _move(int months) => _show(selected.year, selected.month + months);
@@ -66,6 +83,17 @@ class MonthCalendar extends StatelessWidget {
         ),
       );
 
+  Widget _title(BuildContext context) => TextButton.icon(
+        onPressed: onTitleTap,
+        iconAlignment: IconAlignment.end,
+        icon: const Icon(Icons.arrow_drop_down),
+        label: Text(
+          MaterialLocalizations.of(context)
+              .formatMonthYear(DateTime(selected.year, selected.month)),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -92,29 +120,32 @@ class MonthCalendar extends StatelessWidget {
               Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Row(
-                    children: [
-                      _dropdown(
-                        context,
-                        label: 'Month',
-                        value: selected.month,
-                        options: {
-                          for (var m = 1; m <= 12; m++) m: _months[m - 1]
-                        },
-                        onChanged: (m) => _show(selected.year, m),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      _dropdown(
-                        context,
-                        label: 'Year',
-                        value: selected.year,
-                        options: {
-                          for (var y = firstYear; y <= lastYear; y++) y: '$y'
-                        },
-                        onChanged: (y) => _show(y, selected.month),
-                      ),
-                    ],
-                  ),
+                  child: onTitleTap != null
+                      ? _title(context)
+                      : Row(
+                          children: [
+                            _dropdown(
+                              context,
+                              label: 'Month',
+                              value: selected.month,
+                              options: {
+                                for (var m = 1; m <= 12; m++) m: _months[m - 1]
+                              },
+                              onChanged: (m) => _show(selected.year, m),
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            _dropdown(
+                              context,
+                              label: 'Year',
+                              value: selected.year,
+                              options: {
+                                for (var y = firstYear; y <= lastYear; y++)
+                                  y: '$y'
+                              },
+                              onChanged: (y) => _show(y, selected.month),
+                            ),
+                          ],
+                        ),
                 ),
               ),
               IconButton(
@@ -161,6 +192,7 @@ class MonthCalendar extends StatelessWidget {
     final dots = markers[date] ?? const <Color>[];
     final isSelected = date == selected;
     final isToday = date == today;
+    final onTap = _tooEarly(date) ? null : () => onSelected(date);
     final full = MaterialLocalizations.of(context)
         .formatFullDate(DateTime(date.year, date.month, date.day));
 
@@ -168,10 +200,11 @@ class MonthCalendar extends StatelessWidget {
       button: true,
       selected: isSelected,
       label: dots.isEmpty ? full : '$full, ${dots.length} items',
+      enabled: onTap != null,
       excludeSemantics: true,
-      onTap: () => onSelected(date),
+      onTap: onTap,
       child: InkResponse(
-        onTap: () => onSelected(date),
+        onTap: onTap,
         child: SizedBox(
           height: AppSpacing.touch,
           child: Column(
@@ -192,11 +225,13 @@ class MonthCalendar extends StatelessWidget {
                 child: Text(
                   '$day',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isSelected
-                        ? scheme.onPrimary
-                        : isToday
-                            ? scheme.onPrimaryContainer
-                            : null,
+                    color: onTap == null
+                        ? scheme.outline
+                        : isSelected
+                            ? scheme.onPrimary
+                            : isToday
+                                ? scheme.onPrimaryContainer
+                                : null,
                   ),
                 ),
               ),

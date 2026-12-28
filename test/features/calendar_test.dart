@@ -74,13 +74,16 @@ void main() {
 
     await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-        find.widgetWithText(TextField, 'Title'), 'Dentist today');
+    await enterTitle(tester, 'Dentist today');
+    await tester.tap(find.text('Notify me'));
+    await tester.pumpAndSettle();
     // All day, so the date alone decides where it appears.
+    await tester.tap(find.text('More options'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FilledButton).last);
-    await tester.pumpAndSettle();
+    await saveSheet(tester);
+    await saveSheet(tester);
 
     expect(find.text('Dentist today'), findsOneWidget);
     expect(find.text('Nothing on this day.'), findsNothing);

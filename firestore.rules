@@ -41,7 +41,7 @@ service cloud.firestore {
       return d.keys().hasOnly([
           'id', 'title', 'description', 'category', 'priority', 'allDay', 'date',
           'startAtUtc', 'timeZone', 'recurrenceRule', 'scope', 'createdBy',
-          'createdAt', 'updatedAt', 'deletedAt', 'completedAt'])
+          'createdAt', 'updatedAt', 'deletedAt', 'completedAt', 'doneThrough'])
         && d.keys().hasAll([
           'id', 'title', 'category', 'allDay', 'scope', 'createdBy',
           'createdAt', 'updatedAt'])
@@ -58,12 +58,17 @@ service cloud.firestore {
         && d.updatedAt is timestamp
         && (!('deletedAt' in d) || d.deletedAt == null || d.deletedAt is timestamp)
         && (!('completedAt' in d) || d.completedAt == null
-            || (d.category == 'event' && d.completedAt is timestamp));
+            || (d.category == 'event' && d.completedAt is timestamp))
+        // The latest repeat of a repeating task that was marked done.
+        && (!('doneThrough' in d) || d.doneThrough == null
+            || (d.category == 'event' && d.doneThrough is string
+                && d.doneThrough.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
     }
 
     function validPriority(d) {
       return d.category == 'occasion'
-        ? (!('priority' in d) || d.priority == null)
+        ? (!('priority' in d) || d.priority == null
+            || d.priority in ['normal', 'high', 'very_high'])
         : ('priority' in d && d.priority in ['normal', 'high', 'very_high']);
     }
 
@@ -72,14 +77,21 @@ service cloud.firestore {
         ? (d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
             && (!('startAtUtc' in d) || d.startAtUtc == null)
             && (!('timeZone' in d) || d.timeZone == null))
-        : (d.startAtUtc is timestamp && d.timeZone is string && d.timeZone.size() <= 64
-            && (!('date' in d) || d.date == null)));
+        : ((!('date' in d) || d.date == null)
+            && ((d.startAtUtc is timestamp && d.timeZone is string
+                && d.timeZone.size() <= 64)
+              // A to-do with no date.
+              || (d.category == 'event' && d.get('startAtUtc', null) == null
+                && d.get('timeZone', null) == null))));
     }
 
     function validRecurrence(d) {
       return d.category == 'occasion'
         ? d.recurrenceRule == 'FREQ=YEARLY'
-        : (!('recurrenceRule' in d) || d.recurrenceRule == null);
+        : (d.get('recurrenceRule', null) == null
+            || (d.recurrenceRule in
+                  ['FREQ=DAILY', 'FREQ=WEEKLY', 'FREQ=MONTHLY']
+                && (d.allDay || d.get('startAtUtc', null) != null)));
     }
 
     // A user reads and writes only their own profile and personal events.

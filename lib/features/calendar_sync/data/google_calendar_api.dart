@@ -77,7 +77,7 @@ class GoogleCalendarApi implements CalendarApi {
     required String title,
     required String description,
     required EventWhen when,
-    required bool yearly,
+    String? rrule,
   }) =>
       _send('POST', [
         'calendars',
@@ -88,7 +88,7 @@ class GoogleCalendarApi implements CalendarApi {
         'summary': title,
         'description': description,
         ..._times(when, null),
-        if (yearly) 'recurrence': ['RRULE:FREQ=YEARLY'],
+        if (rrule != null) 'recurrence': ['RRULE:$rrule'],
         'extendedProperties': {
           'private': {_usyncKey: usyncId},
         },
@@ -101,6 +101,7 @@ class GoogleCalendarApi implements CalendarApi {
     String? title,
     String? description,
     EventWhen? when,
+    String? rrule,
   }) =>
       _send('PATCH', [
         'calendars',
@@ -111,6 +112,8 @@ class GoogleCalendarApi implements CalendarApi {
         if (title != null) 'summary': title,
         if (description != null) 'description': description,
         if (when != null) ..._times(when, current),
+        if (rrule != null)
+          'recurrence': rrule.isEmpty ? <String>[] : ['RRULE:$rrule'],
       });
 
   @override
@@ -123,6 +126,9 @@ class GoogleCalendarApi implements CalendarApi {
     final sameKind = current?.when.runtimeType == when.runtimeType;
     final length = sameKind ? current!.length : null;
     switch (when) {
+      // To-dos are never sent.
+      case UndatedWhen():
+        return const {};
       case AllDayWhen(:final date):
         final days = length?.inDays ?? 1;
         final end = CalendarDate.fromDateTime(
@@ -183,9 +189,11 @@ class GoogleCalendarApi implements CalendarApi {
       updated: updated == null ? null : DateTime.parse(updated).toUtc(),
       seriesId: seriesId,
       usyncId: usyncId,
-      yearly: (json['recurrence'] as List?)
-              ?.any((r) => (r as String).contains('FREQ=YEARLY')) ??
-          false,
+      rrule: (json['recurrence'] as List?)
+          ?.cast<String>()
+          .where((r) => r.startsWith('RRULE:'))
+          .firstOrNull
+          ?.substring('RRULE:'.length),
     );
   }
 

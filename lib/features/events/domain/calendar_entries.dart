@@ -12,11 +12,13 @@ class CalendarEntry {
 
   final Event event;
   final Occurrence occurrence;
+
+  bool get isDone => event.isDone || occurrence.date == event.doneThrough;
 }
 
-/// Everything on the days [from] to [to], past or future. Yearly events
-/// appear once a year, starting with their first date. Each day lists
-/// all-day items first, then by time.
+/// Everything on the days [from] to [to], past or future. Repeating events
+/// appear each time, starting with their first date and stopping when ended.
+/// Each day lists all-day items first, then by time.
 Map<CalendarDate, List<CalendarEntry>> entriesBetween(
   Iterable<Event> events,
   CalendarDate from,
@@ -31,31 +33,42 @@ Map<CalendarDate, List<CalendarEntry>> entriesBetween(
         .add(CalendarEntry(event, Occurrence(date: date, startUtc: startUtc)));
   }
 
+  CalendarDate onDevice(DateTime utc) =>
+      zones.toWallTime(utc, zones.deviceZoneId).date;
+
   for (final event in events) {
     if (event.isDeleted) continue;
+    final every = event.recurrence?.frequency;
+    final ended = event.isSeries && event.completedAt != null
+        ? onDevice(event.completedAt!)
+        : null;
+    bool past(CalendarDate date) =>
+        to.isBefore(date) || (ended != null && ended.isBefore(date));
+
     switch (event.when) {
+      case UndatedWhen():
+        continue;
       case AllDayWhen(:final date):
-        if (!event.isRecurring) {
+        if (every == null) {
           add(event, date);
           continue;
         }
-        for (var year = from.year; year <= to.year; year++) {
-          if (year >= date.year) add(event, date.inYear(year));
+        for (final next in repeatDates(date, every, from)) {
+          if (past(next)) break;
+          add(event, next);
         }
       case TimedWhen(:final startUtc, :final timeZone):
-        CalendarDate onDevice(DateTime utc) =>
-            zones.toWallTime(utc, zones.deviceZoneId).date;
-        if (!event.isRecurring) {
+        if (every == null) {
           add(event, onDevice(startUtc), startUtc);
           continue;
         }
         final origin = zones.toWallTime(startUtc, timeZone);
-        // A day either side: the zones can disagree about the date.
-        for (var year = from.year - 1; year <= to.year + 1; year++) {
-          if (year < origin.date.year) continue;
-          final utc =
-              zones.toUtc(origin.withDate(origin.date.inYear(year)), timeZone);
-          add(event, onDevice(utc), utc);
+        for (final next in repeatDates(origin.date, every, from)) {
+          final utc = zones.toUtc(origin.withDate(next), timeZone);
+          // The zones can disagree about the date by a day.
+          final date = onDevice(utc);
+          if (past(date)) break;
+          add(event, date, utc);
         }
     }
   }

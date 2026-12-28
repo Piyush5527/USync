@@ -29,7 +29,16 @@ class EventCard extends ConsumerWidget {
     final priority = event.priority;
     final muted = theme.colorScheme.onSurfaceVariant;
     final occasion = event.category == EventCategory.occasion;
-    final done = event.isDone;
+    final repeatDone = event.isSeries && occurrence?.date == event.doneThrough;
+    final done = event.isDone || (occurrence != null && repeatDone);
+    // Only today's repeat (or the next) can be ticked off.
+    final canToggle = !event.isSeries ||
+        event.isDone ||
+        done ||
+        occurrence == null ||
+        occurrence!.date ==
+            currentOccurrence(event, ref.watch(clockProvider).now(), zones)
+                ?.date;
 
     final (date, startUtc) = _resolveStart(zones);
     var time = 'All day';
@@ -45,7 +54,7 @@ class EventCard extends ConsumerWidget {
             horizontal: AppSpacing.md, vertical: AppSpacing.sm + 4),
         child: Row(
           children: [
-            _DateTile(date: date),
+            if (date == null) const _TodoTile() else _DateTile(date: date),
             const SizedBox(width: AppSpacing.sm + 4),
             Expanded(
               child: Column(
@@ -60,7 +69,13 @@ class EventCard extends ConsumerWidget {
                         : theme.textTheme.bodyLarge,
                   ),
                   Text(
-                    occasion ? 'Occasion, ${time.toLowerCase()}' : time,
+                    event.isUndated
+                        ? 'To-do'
+                        : occasion
+                            ? 'Occasion, ${time.toLowerCase()}'
+                            : event.isSeries
+                                ? '$time · ${event.recurrence!.frequency.label}'
+                                : time,
                     style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                   ),
                 ],
@@ -72,14 +87,14 @@ class EventCard extends ConsumerWidget {
               PriorityBadge(priority),
             if (occasion)
               Icon(Icons.cake_rounded, color: muted)
-            else
+            else if (canToggle)
               IconButton(
                 tooltip: done ? 'Mark as not done' : 'Mark done',
                 icon: Icon(
                   done ? Icons.check_circle : Icons.radio_button_unchecked,
                   color: done ? theme.colorScheme.primary : muted,
                 ),
-                onPressed: () => toggleDone(context, ref, event),
+                onPressed: () => toggleDone(context, ref, event, done: !done),
               ),
           ],
         ),
@@ -87,16 +102,36 @@ class EventCard extends ConsumerWidget {
     );
   }
 
-  (CalendarDate, DateTime?) _resolveStart(TimeZoneService zones) {
+  (CalendarDate?, DateTime?) _resolveStart(TimeZoneService zones) {
     final next = occurrence;
     if (next != null) return (next.date, next.startUtc);
     return switch (event.when) {
+      UndatedWhen() => (null, null),
       AllDayWhen(:final date) => (date, null),
       TimedWhen(:final startUtc) => (
           zones.toWallTime(startUtc, zones.deviceZoneId).date,
           startUtc
         ),
     };
+  }
+}
+
+/// Stands where the date would be for a to-do without one.
+class _TodoTile extends StatelessWidget {
+  const _TodoTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 48,
+      height: 52,
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      ),
+      child: Icon(Icons.checklist, color: scheme.onPrimaryContainer),
+    );
   }
 }
 

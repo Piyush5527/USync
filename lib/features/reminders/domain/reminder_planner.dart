@@ -7,7 +7,16 @@ import 'reminder.dart';
 const allDayReminderHour = 9;
 
 /// Android limits pending alarms, so only the soonest are scheduled.
-const maxScheduledReminders = 100;
+const maxScheduledReminders = 200;
+
+/// How many repeats are queued ahead. They are topped up whenever the app is
+/// opened.
+int repeatsAhead(RecurrenceFrequency? every) => switch (every) {
+      RecurrenceFrequency.daily => 14,
+      RecurrenceFrequency.weekly => 8,
+      RecurrenceFrequency.monthly => 6,
+      RecurrenceFrequency.yearly || null => 1,
+    };
 
 /// Every reminder still to fire, soonest first.
 List<Reminder> planReminders(
@@ -21,24 +30,26 @@ List<Reminder> planReminders(
   final reminders = <Reminder>[];
   for (final event in events) {
     if (event.isDeleted || event.isDone) continue;
-    final start = reminderStart(event, nowUtc, zones);
-    if (start == null) continue;
-    final key = reminderKey(event.id, start);
-    if (acknowledged.contains(key)) continue;
-
     final steps = _stepsFor(event.priority, fullScreenAlarms);
-    for (var i = 0; i < steps.length; i++) {
-      final (kind, delay) = steps[i];
-      final fireAt = start.add(delay);
-      if (!fireAt.isAfter(nowUtc)) continue;
-      reminders.add(Reminder(
-        key: key,
-        eventId: event.id,
-        attempt: i,
-        fireAt: fireAt,
-        title: event.title,
-        kind: kind,
-      ));
+    final starts = reminderStarts(event, nowUtc, zones)
+        .take(repeatsAhead(event.recurrence?.frequency));
+    for (final start in starts) {
+      final key = reminderKey(event.id, start);
+      if (acknowledged.contains(key)) continue;
+
+      for (var i = 0; i < steps.length; i++) {
+        final (kind, delay) = steps[i];
+        final fireAt = start.add(delay);
+        if (!fireAt.isAfter(nowUtc)) continue;
+        reminders.add(Reminder(
+          key: key,
+          eventId: event.id,
+          attempt: i,
+          fireAt: fireAt,
+          title: event.title,
+          kind: kind,
+        ));
+      }
     }
   }
   reminders.sort((a, b) => a.fireAt.compareTo(b.fireAt));
@@ -65,17 +76,24 @@ List<(ReminderKind, Duration)> _stepsFor(
   ];
 }
 
-/// First reminder time of the current or next occurrence. An occurrence stays
-/// current for [repeatWindow] so its repeats are not dropped once it starts.
-DateTime? reminderStart(Event event, DateTime now, TimeZoneService zones) {
-  final occurrence = nextOccurrence(event, now.subtract(repeatWindow), zones);
-  if (occurrence == null) return null;
-  return occurrence.startUtc ??
-      zones.toUtc(
-        WallTime(occurrence.date, allDayReminderHour, 0),
-        zones.deviceZoneId,
-      );
-}
+/// Reminder times from the current occurrence on. An occurrence stays current
+/// for [repeatWindow] so its repeats are not dropped once it starts.
+Iterable<DateTime> reminderStarts(
+  Event event,
+  DateTime now,
+  TimeZoneService zones,
+) =>
+    upcomingOccurrences(event, now.subtract(repeatWindow), zones).map(
+      (occurrence) =>
+          occurrence.startUtc ??
+          zones.toUtc(
+            WallTime(occurrence.date, allDayReminderHour, 0),
+            zones.deviceZoneId,
+          ),
+    );
+
+DateTime? reminderStart(Event event, DateTime now, TimeZoneService zones) =>
+    reminderStarts(event, now, zones).firstOrNull;
 
 String reminderKey(String eventId, DateTime start) =>
     '$eventId@${start.millisecondsSinceEpoch}';

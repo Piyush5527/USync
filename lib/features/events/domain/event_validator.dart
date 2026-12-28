@@ -1,4 +1,5 @@
 import '../../../core/errors/failure.dart';
+import '../../../core/time/calendar_date.dart';
 import '../../../core/time/clock.dart';
 import '../../../core/time/time_zone_service.dart';
 import 'event.dart';
@@ -10,7 +11,7 @@ enum EventValidationError {
   titleTooLong,
   descriptionTooLong,
   priorityRequired,
-  priorityNotAllowed,
+  dateRequired,
   invalidTimeZone,
   inThePast,
 }
@@ -48,16 +49,15 @@ class EventValidator {
       errors[EventField.description] = EventValidationError.descriptionTooLong;
     }
 
-    switch (draft.category) {
-      case EventCategory.event when draft.priority == null:
-        errors[EventField.priority] = EventValidationError.priorityRequired;
-      case EventCategory.occasion when draft.priority != null:
-        errors[EventField.priority] = EventValidationError.priorityNotAllowed;
-      default:
+    // Occasions may have a priority; tasks must.
+    if (draft.category == EventCategory.event && draft.priority == null) {
+      errors[EventField.priority] = EventValidationError.priorityRequired;
     }
 
     final when = draft.when;
-    if (when is TimedWhen && !_timeZones.isValidZone(when.timeZone)) {
+    if (when is UndatedWhen && draft.category == EventCategory.occasion) {
+      errors[EventField.when] = EventValidationError.dateRequired;
+    } else if (when is TimedWhen && !_timeZones.isValidZone(when.timeZone)) {
       errors[EventField.when] = EventValidationError.invalidTimeZone;
     } else if (_isNewPastTime(draft, existing)) {
       errors[EventField.when] = EventValidationError.inThePast;
@@ -75,10 +75,16 @@ class EventValidator {
       return false;
     }
     final now = _clock.now();
+    CalendarDate dateOf(DateTime at) =>
+        _timeZones.toWallTime(at, _timeZones.deviceZoneId).date;
+    final today = dateOf(now);
     return switch (draft.when) {
-      TimedWhen(:final startUtc) => startUtc.isBefore(now.toUtc()),
-      AllDayWhen(:final date) =>
-        date.isBefore(_timeZones.toWallTime(now, _timeZones.deviceZoneId).date),
+      UndatedWhen() => false,
+      // A repeating task may start today with today's time already gone.
+      TimedWhen(:final startUtc) => draft.repeat == null
+          ? startUtc.isBefore(now.toUtc())
+          : dateOf(startUtc).isBefore(today),
+      AllDayWhen(:final date) => date.isBefore(today),
     };
   }
 }

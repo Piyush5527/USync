@@ -27,7 +27,11 @@ class TaskSchedule {
     required this.upcoming,
     required this.past,
     this.done = const [],
+    this.todos = const [],
   });
+
+  /// To-dos with no date, newest first.
+  final List<Event> todos;
 
   /// Grouped by day, soonest first.
   final List<DayGroup> upcoming;
@@ -38,7 +42,8 @@ class TaskSchedule {
   /// Latest done first.
   final List<Event> done;
 
-  bool get isEmpty => upcoming.isEmpty && past.isEmpty && done.isEmpty;
+  bool get isEmpty =>
+      todos.isEmpty && upcoming.isEmpty && past.isEmpty && done.isEmpty;
 }
 
 /// Occasions sorted by next occurrence.
@@ -65,13 +70,21 @@ TaskSchedule scheduleTasks(
   final upcoming = <ScheduledEvent>[];
   final past = <Event>[];
   final done = <Event>[];
+  final todos = <Event>[];
   for (final event in events) {
     if (event.category != EventCategory.event) continue;
     if (event.isDone) {
       done.add(event);
       continue;
     }
-    final next = nextOccurrence(event, now, zones);
+    if (event.isUndated) {
+      todos.add(event);
+      continue;
+    }
+    // A repeating task stays on today's repeat until it is done.
+    final next = event.isSeries
+        ? currentOccurrence(event, now, zones)
+        : nextOccurrence(event, now, zones);
     if (next == null) {
       past.add(event);
     } else {
@@ -90,7 +103,8 @@ TaskSchedule scheduleTasks(
     }
   }
   done.sort((a, b) => b.completedAt!.compareTo(a.completedAt!));
-  return TaskSchedule(upcoming: groups, past: past, done: done);
+  todos.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  return TaskSchedule(upcoming: groups, past: past, done: done, todos: todos);
 }
 
 int _byOccurrence(ScheduledEvent a, ScheduledEvent b) {
@@ -107,6 +121,7 @@ int _byOccurrence(ScheduledEvent a, ScheduledEvent b) {
 }
 
 DateTime _startKey(Event event) => switch (event.when) {
+      UndatedWhen() => event.createdAt,
       TimedWhen(:final startUtc) => startUtc,
       AllDayWhen(:final date) => DateTime.utc(date.year, date.month, date.day),
     };

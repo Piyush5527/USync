@@ -33,6 +33,17 @@ void useTallScreen(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// Saves whichever sheet is on top.
+Future<void> saveSheet(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(TextButton, 'Save').last);
+  await tester.pumpAndSettle();
+}
+
+Future<void> enterTitle(WidgetTester tester, String text) async {
+  await tester.enterText(find.byKey(const Key('item-title')), text);
+  await tester.pump();
+}
+
 Future<void> signIn(WidgetTester tester) async {
   await tester.pumpAndSettle();
   final google = find.byTooltip('Continue with Google');

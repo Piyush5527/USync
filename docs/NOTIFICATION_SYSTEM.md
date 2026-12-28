@@ -113,4 +113,4 @@ Record observed behavior; do not infer reliability from emulator alone.
 - Make message notification previews configurable to protect privacy on lock screens.
 
 ## 11. Decided behavior (2026-12-23)
-See `DECISIONS.md`, "Reminder decisions". High: Done button, 10-minute cap. Very High: hold to dismiss, 2 minutes of ringing. Time: event start, or 9 AM for all-day items.
+See `DECISIONS.md`, "Reminder decisions" and "Quick add, repeats and to-dos". Repeating items have several occurrences queued ahead; a to-do with no date never notifies. High: Done button, 10-minute cap. Very High: hold to dismiss, 2 minutes of ringing. Time: event start, or 9 AM for all-day items.

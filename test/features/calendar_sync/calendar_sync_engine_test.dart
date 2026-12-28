@@ -198,6 +198,47 @@ void main() {
     expect(await live(), isEmpty);
   });
 
+  test('a repeat is copied, changed and ended', () async {
+    Event task(RecurrenceFrequency? every, {DateTime? ended}) => Event(
+          id: 'r1',
+          title: 'Rent',
+          description: '',
+          category: EventCategory.event,
+          priority: EventPriority.normal,
+          when: const AllDayWhen(CalendarDate(2027, 1, 31)),
+          recurrence: every == null ? null : RecurrenceRule(every),
+          scope: EventScope.personal,
+          createdBy: uid,
+          createdAt: testNow.toUtc(),
+          updatedAt: testNow.toUtc(),
+          completedAt: ended,
+        );
+
+    await events.save(uid, task(RecurrenceFrequency.monthly));
+    await sync();
+    expect(onGoogle().single.rrule,
+        'FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1');
+
+    await events.save(uid, task(RecurrenceFrequency.weekly));
+    await sync();
+    expect(onGoogle().single.rrule, 'FREQ=WEEKLY');
+
+    await events.save(
+        uid, task(RecurrenceFrequency.weekly, ended: DateTime.utc(2027, 3, 1)));
+    await sync();
+    expect(onGoogle().single.rrule, 'FREQ=WEEKLY;UNTIL=20270301');
+
+    await events.save(uid, task(null));
+    await sync();
+    expect(onGoogle().single.rrule, isNull);
+  });
+
+  test('a to-do without a date stays out of the calendar', () async {
+    await events.save(uid, makeEvent(uid: uid, when: const UndatedWhen()));
+    await sync();
+    expect(onGoogle(), isEmpty);
+  });
+
   test('events far outside the window are not copied', () async {
     await events.save(
         uid, event(start: testNow.toUtc().add(const Duration(days: 800))));

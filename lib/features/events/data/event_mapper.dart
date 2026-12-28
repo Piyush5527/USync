@@ -25,18 +25,24 @@ abstract final class EventMapper {
       // Left out when not done, so older Firestore rules still accept it.
       if (e.completedAt != null)
         'completedAt': e.completedAt!.toIso8601String(),
+      // Left out likewise.
+      if (e.doneThrough != null) 'doneThrough': e.doneThrough!.toIso(),
     };
   }
 
   /// Throws on malformed input; callers decide how to handle bad records.
   static Event fromJson(Map<String, dynamic> json) {
     final allDay = json['allDay'] as bool;
+    final startAt = json['startAtUtc'] as String?;
     final EventWhen when = allDay
         ? AllDayWhen(CalendarDate.parse(json['date'] as String))
-        : TimedWhen(
-            startUtc: DateTime.parse(json['startAtUtc'] as String).toUtc(),
-            timeZone: json['timeZone'] as String,
-          );
+        : startAt == null
+            ? const UndatedWhen()
+            : TimedWhen(
+                startUtc: DateTime.parse(startAt).toUtc(),
+                timeZone: json['timeZone'] as String,
+              );
+    final doneThrough = json['doneThrough'] as String?;
     final priority = json['priority'] as String?;
     final deletedAt = json['deletedAt'] as String?;
     final completedAt = json['completedAt'] as String?;
@@ -55,6 +61,7 @@ abstract final class EventMapper {
       deletedAt: deletedAt == null ? null : DateTime.parse(deletedAt).toUtc(),
       completedAt:
           completedAt == null ? null : DateTime.parse(completedAt).toUtc(),
+      doneThrough: doneThrough == null ? null : CalendarDate.parse(doneThrough),
     );
   }
 

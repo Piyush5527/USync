@@ -43,7 +43,7 @@ class CalendarTab extends ConsumerWidget {
           for (final day in month.entries)
             day.key: ([
               for (final e in day.value)
-                if (!e.event.isDone) (e.event.priority?.index ?? -1) + 1,
+                if (!e.isDone) (e.event.priority?.index ?? -1) + 1,
             ]..sort((a, b) => b.compareTo(a)))
                 .map(colorOf)
                 .toList(),

@@ -27,6 +27,16 @@ extension EventPriorityLabels on EventPriority {
       };
 }
 
+extension RecurrenceLabels on RecurrenceFrequency? {
+  String get label => switch (this) {
+        null => 'Never',
+        RecurrenceFrequency.daily => 'Every day',
+        RecurrenceFrequency.weekly => 'Every week',
+        RecurrenceFrequency.monthly => 'Every month',
+        RecurrenceFrequency.yearly => 'Every year',
+      };
+}
+
 extension EventCategoryLabels on EventCategory {
   String get label => switch (this) {
         EventCategory.occasion => 'Occasion',
@@ -41,8 +51,7 @@ String validationMessage(EventValidationError error) => switch (error) {
       EventValidationError.descriptionTooLong =>
         'Keep the description under ${EventValidator.maxDescriptionLength} characters.',
       EventValidationError.priorityRequired => 'Choose a priority.',
-      EventValidationError.priorityNotAllowed =>
-        'Occasions do not have a priority.',
+      EventValidationError.dateRequired => 'An occasion needs a date.',
       EventValidationError.invalidTimeZone => 'This time zone is not valid.',
       EventValidationError.inThePast =>
         'This has already passed. Choose a later date or time.',

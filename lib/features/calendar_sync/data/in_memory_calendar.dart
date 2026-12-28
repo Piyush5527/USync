@@ -42,7 +42,7 @@ class InMemoryCalendar implements CalendarAuth, CalendarApi {
     _check();
     return [
       for (final e in entries.values)
-        if (e.yearly && !e.cancelled)
+        if (e.rrule != null && !e.cancelled)
           RemoteEvent(
             id: '${e.id}_${from.year}',
             title: e.title,
@@ -71,7 +71,7 @@ class InMemoryCalendar implements CalendarAuth, CalendarApi {
     required String title,
     required String description,
     required EventWhen when,
-    required bool yearly,
+    String? rrule,
   }) async {
     _check();
     if (entries.containsKey(id)) throw const CalendarFailure('Duplicate id.');
@@ -81,7 +81,7 @@ class InMemoryCalendar implements CalendarAuth, CalendarApi {
       title: title,
       description: description,
       when: when,
-      yearly: yearly,
+      rrule: rrule,
       updated: _clock.now().toUtc(),
     ));
   }
@@ -93,6 +93,7 @@ class InMemoryCalendar implements CalendarAuth, CalendarApi {
     String? title,
     String? description,
     EventWhen? when,
+    String? rrule,
   }) async {
     _check();
     put(RemoteEvent(
@@ -101,7 +102,7 @@ class InMemoryCalendar implements CalendarAuth, CalendarApi {
       title: title ?? current.title,
       description: description ?? current.description,
       when: when ?? current.when,
-      yearly: current.yearly,
+      rrule: rrule == null ? current.rrule : (rrule.isEmpty ? null : rrule),
       updated: _clock.now().toUtc(),
     ));
   }
@@ -126,7 +127,7 @@ class InMemoryCalendar implements CalendarAuth, CalendarApi {
     final start = switch (when) {
       TimedWhen(:final startUtc) => startUtc,
       AllDayWhen(:final date) => DateTime.utc(date.year, date.month, date.day),
-      null => null,
+      UndatedWhen() || null => null,
     };
     return start == null || (!start.isBefore(from) && start.isBefore(to));
   }
