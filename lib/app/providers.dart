@@ -12,6 +12,8 @@ import '../core/time/time_zone_service.dart';
 import '../core/utils/id_generator.dart';
 import '../features/auth/data/demo_account_service.dart';
 import '../features/lists/data/in_memory_todo_repository.dart';
+import '../features/maintenance/data/in_memory_maintenance_service.dart';
+import '../features/maintenance/domain/maintenance_service.dart';
 import '../features/lists/domain/todo_repository.dart';
 import '../features/photos/data/device_photo_picker.dart';
 import '../features/photos/data/in_memory_photo_service.dart';
@@ -77,6 +79,23 @@ final roomActionsProvider = Provider<RoomActions>(
 
 final accountServiceProvider =
     Provider<AccountService>((ref) => DemoAccountService());
+
+final maintenanceServiceProvider =
+    Provider<MaintenanceService>((ref) => InMemoryMaintenanceService());
+
+final maintenanceProvider =
+    NotifierProvider<MaintenanceController, MaintenanceStatus>(
+        MaintenanceController.new);
+
+class MaintenanceController extends Notifier<MaintenanceStatus> {
+  @override
+  MaintenanceStatus build() {
+    final service = ref.watch(maintenanceServiceProvider);
+    final sub = service.changes.listen((status) => state = status);
+    ref.onDispose(sub.cancel);
+    return service.current;
+  }
+}
 
 final todoRepositoryProvider = Provider<TodoRepository>(
   (ref) => InMemoryTodoRepository(

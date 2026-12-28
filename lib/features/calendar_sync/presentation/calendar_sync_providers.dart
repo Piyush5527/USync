@@ -107,6 +107,7 @@ class CalendarSyncController extends Notifier<CalendarSyncState> {
     final uid = _uid;
     final connection = state.connection;
     if (uid == null || connection == null) return null;
+    if (ref.read(maintenanceProvider).isOn) return null;
     if (state.busy) {
       _again = true;
       return null;

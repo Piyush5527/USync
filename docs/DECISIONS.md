@@ -283,6 +283,14 @@ Defaults chosen while building:
 
 **Dependency:** `image_picker` ^1.2 (flutter.dev, Apache-2.0 / BSD-3, native).
 
+## Maintenance switch (owner, 2026-12-28)
+
+- Remote Config parameters `maintenance_mode` (boolean) and `maintenance_message` (string, optional), set in the Firebase console. Off by default.
+- On: every screen is replaced by "Down for maintenance", the database is taken offline on the phone, and calendar sync stops. Reminders already scheduled still ring, and a ringing alarm can be dismissed.
+- Open apps react within seconds; otherwise on the next open. No database reads are used to check.
+- It works only in builds that contain it, and it does not stop requests made by other means. To stop everything, publish deny-all Firestore rules in the console.
+- **Dependency:** `firebase_remote_config` ^7.2 (FlutterFire, BSD-3, native).
+
 ## 5. Conventions
 
 - Layers per feature: `domain` (entities, interfaces, use cases), `data` (storage, mappers, repository implementations), `presentation` (screens, providers, widgets).

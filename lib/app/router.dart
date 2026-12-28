@@ -11,7 +11,9 @@ import '../features/rooms/presentation/room_details_screen.dart';
 import '../features/rooms/presentation/rooms_screen.dart';
 import '../features/lists/presentation/list_screen.dart';
 import '../features/lists/presentation/lists_screen.dart';
+import '../features/maintenance/presentation/maintenance_screen.dart';
 import '../features/messages/presentation/room_chat_screen.dart';
+import 'providers.dart';
 import '../features/reminders/presentation/alarm_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../shared/widgets/widgets.dart';
@@ -25,11 +27,13 @@ abstract final class AppRoutes {
   static const rooms = '/rooms';
   static const about = '/about';
   static const lists = '/lists';
+  static const maintenance = '/maintenance';
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authStateProvider, (_, __) => refresh.value++);
+  ref.listen(maintenanceProvider, (_, __) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   final rootKey = GlobalKey<NavigatorState>();
@@ -37,6 +41,13 @@ final routerProvider = Provider<GoRouter>((ref) {
   String? redirect(BuildContext context, GoRouterState state) {
     final auth = ref.read(authStateProvider);
     final location = state.matchedLocation;
+    if (ref.read(maintenanceProvider).isOn) {
+      // A ringing alarm can still be dismissed.
+      return location == AppRoutes.maintenance || location.startsWith('/alarm/')
+          ? null
+          : AppRoutes.maintenance;
+    }
+    if (location == AppRoutes.maintenance) return AppRoutes.events;
     if (auth.isLoading) {
       return location == AppRoutes.splash ? null : AppRoutes.splash;
     }
@@ -65,6 +76,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.about,
         parentNavigatorKey: rootKey,
         builder: (_, __) => const AboutScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.maintenance,
+        builder: (_, __) => const DoubleBackToExit(child: MaintenanceScreen()),
       ),
       GoRoute(
         path: AppRoutes.splash,

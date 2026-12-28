@@ -61,7 +61,9 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
     final user = await ref.read(authStateProvider.future);
     if (!mounted || user == null) return;
     final router = ref.read(routerProvider);
+    final closed = ref.read(maintenanceProvider).isOn;
     if (tap.roomId != null) {
+      if (closed) return;
       router.push('/rooms/${tap.roomId}');
       return;
     }
@@ -71,7 +73,7 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
             alarmRingsFor;
     if (ringing) {
       router.push('/alarm/${Uri.encodeComponent(tap.key)}');
-    } else {
+    } else if (!closed) {
       router.push('/events/${eventIdOfKey(tap.key)}');
       if (tap.isAlarm) await ref.read(reminderSchedulerProvider).endAlarm();
     }

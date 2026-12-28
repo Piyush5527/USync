@@ -1,5 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,6 +16,7 @@ import 'core/time/clock.dart';
 import 'core/time/time_zone_service.dart';
 import 'features/calendar_sync/data/prefs_calendar_sync_store.dart';
 import 'features/home_widget/data/android_home_widget_service.dart';
+import 'features/maintenance/data/remote_config_maintenance_service.dart';
 import 'features/messages/data/fcm_push_service.dart';
 import 'features/reminders/data/local_notification_scheduler.dart';
 import 'features/reminders/data/prefs_acknowledgement_store.dart';
@@ -27,6 +30,19 @@ Future<void> main() async {
   final firebaseReady = await _initFirebase(const DebugAppLogger());
 
   final reminders = await LocalNotificationScheduler.create();
+
+  // Before anything reads the database, in case the kill switch is on.
+  RemoteConfigMaintenanceService? maintenance;
+  if (firebaseReady) {
+    maintenance = RemoteConfigMaintenanceService(
+      FirebaseRemoteConfig.instance,
+      (online) => online
+          ? FirebaseFirestore.instance.enableNetwork()
+          : FirebaseFirestore.instance.disableNetwork(),
+      const DebugAppLogger(),
+    );
+    await maintenance.start();
+  }
 
   runApp(
     ProviderScope(
@@ -45,6 +61,8 @@ Future<void> main() async {
         homeWidgetServiceProvider.overrideWithValue(AndroidHomeWidgetService()),
         fontProvider.overrideWithValue(GoogleFonts.hankenGroteskTextTheme),
         if (firebaseReady) ...firebaseOverrides(),
+        if (maintenance != null)
+          maintenanceServiceProvider.overrideWithValue(maintenance),
       ],
       child: const UsyncApp(),
     ),
