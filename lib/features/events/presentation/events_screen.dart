@@ -26,9 +26,9 @@ class EventsScreen extends ConsumerWidget {
           actions: const [CalendarSyncButton()],
           bottom: const TabBar(
             tabs: [
-              Tab(text: 'Calendar'),
-              Tab(text: 'Occasions'),
-              Tab(text: 'Events & Tasks'),
+              _FittedTab('Calendar'),
+              _FittedTab('Occasions'),
+              _FittedTab('Events & Tasks'),
             ],
           ),
         ),
@@ -53,6 +53,18 @@ class EventsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Shrinks its label instead of cutting it off at large font sizes.
+class _FittedTab extends StatelessWidget {
+  const _FittedTab(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Tab(
+        child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+      );
 }
 
 const _listPadding = EdgeInsets.fromLTRB(

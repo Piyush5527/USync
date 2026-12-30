@@ -26,7 +26,14 @@ Future<void> ensureReminderPermissions(
     if (!allow) return;
     await scheduler.requestNotifications();
     permissions = await scheduler.permissions();
-    if (!permissions.notifications) return;
+    if (!permissions.notifications) {
+      // Android may show no dialog at all after two refusals.
+      if (context.mounted) {
+        AppToast.of(context)
+            .show('Notifications are off. Turn them on in phone settings.');
+      }
+      return;
+    }
   }
 
   final urgent = repeatsFor(priority) || priority == EventPriority.veryHigh;

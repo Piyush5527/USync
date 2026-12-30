@@ -24,11 +24,8 @@ Future<Event?> showEventSheet(
   EventCategory? category,
   CalendarDate? date,
 }) =>
-    showModalBottomSheet<Event>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
+    showAppSheet<Event>(
+      context,
       // A stray tap outside must not discard what was typed.
       isDismissible: false,
       enableDrag: false,
@@ -146,96 +143,88 @@ class _EventSheetState extends ConsumerState<_EventSheet> {
     final reminder = _reminder;
     final noun = (reminder?.isOccasion ?? false) ? 'occasion' : 'to-do';
 
-    return Padding(
-      // Stays above the keyboard.
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ValueListenableBuilder(
-              valueListenable: _title,
-              builder: (_, value, __) => SheetHeader(
-                title: widget.existing == null ? 'New $noun' : 'Edit $noun',
-                isLoading: editor.isLoading,
-                onSave: value.text.trim().isEmpty ? null : _save,
-              ),
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ValueListenableBuilder(
+            valueListenable: _title,
+            builder: (_, value, __) => SheetHeader(
+              title: widget.existing == null ? 'New $noun' : 'Edit $noun',
+              isLoading: editor.isLoading,
+              onSave: value.text.trim().isEmpty ? null : _save,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: const Key('item-title'),
+                  controller: _title,
+                  autofocus: widget.existing == null,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    hintText: 'New $noun',
+                    errorText: _error(EventField.title),
+                  ),
+                ),
+                if (_showDescription) ...[
+                  const SizedBox(height: AppSpacing.sm),
                   TextField(
-                    key: const Key('item-title'),
-                    controller: _title,
-                    autofocus: widget.existing == null,
+                    controller: _description,
                     textCapitalization: TextCapitalization.sentences,
+                    minLines: 2,
+                    maxLines: 4,
                     decoration: InputDecoration(
-                      hintText: 'New $noun',
-                      errorText: _error(EventField.title),
+                      labelText: 'Description',
+                      errorText: _error(EventField.description),
                     ),
                   ),
-                  if (_showDescription) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    TextField(
-                      controller: _description,
-                      textCapitalization: TextCapitalization.sentences,
-                      minLines: 2,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        labelText: 'Description',
-                        errorText: _error(EventField.description),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.sm),
+                ],
+                const SizedBox(height: AppSpacing.sm),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    reminder == null
+                        ? Icons.notifications_none
+                        : Icons.notifications_active,
+                    color: reminder == null ? null : theme.colorScheme.primary,
+                  ),
+                  title: const Text('Notify me'),
+                  subtitle: reminder == null ? null : Text(_summary(reminder)),
+                  trailing: reminder == null || !_canRemoveReminder
+                      ? null
+                      : IconButton(
+                          tooltip: 'Remove reminder',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => setState(() => _reminder = null),
+                        ),
+                  onTap: _editReminder,
+                ),
+                if (_error(EventField.when) case final message?)
+                  Text(message,
+                      style: TextStyle(color: theme.colorScheme.error)),
+                if (!_showDescription)
+                  // Same shape as "Notify me", so the two line up.
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      reminder == null
-                          ? Icons.notifications_none
-                          : Icons.notifications_active,
-                      color:
-                          reminder == null ? null : theme.colorScheme.primary,
-                    ),
-                    title: const Text('Notify me'),
-                    subtitle:
-                        reminder == null ? null : Text(_summary(reminder)),
-                    trailing: reminder == null || !_canRemoveReminder
-                        ? null
-                        : IconButton(
-                            tooltip: 'Remove reminder',
-                            icon: const Icon(Icons.close),
-                            onPressed: () => setState(() => _reminder = null),
-                          ),
-                    onTap: _editReminder,
+                    leading: const Icon(Icons.edit_note),
+                    title: const Text('Add description'),
+                    onTap: () => setState(() => _showDescription = true),
                   ),
-                  if (_error(EventField.when) case final message?)
-                    Text(message,
-                        style: TextStyle(color: theme.colorScheme.error)),
-                  if (!_showDescription)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        onPressed: () =>
-                            setState(() => _showDescription = true),
-                        icon: const Icon(Icons.notes),
-                        label: const Text('Add description'),
-                      ),
-                    ),
-                  if (editor.hasError)
-                    Text(
-                      failureMessage(editor.error!),
-                      style: TextStyle(color: theme.colorScheme.error),
-                    ),
-                ],
-              ),
+                if (editor.hasError)
+                  Text(
+                    failureMessage(editor.error!),
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

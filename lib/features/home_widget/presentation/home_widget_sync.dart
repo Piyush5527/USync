@@ -7,6 +7,7 @@ import '../../../app/providers.dart';
 import '../../../app/router.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../events/domain/event.dart';
+import '../../events/presentation/event_sheet.dart';
 import '../../events/presentation/events_providers.dart';
 import '../domain/widget_payload.dart';
 
@@ -25,6 +26,8 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync>
   Future<void> _queue = Future.value();
   List<Event>? _events;
   bool _updateQueued = false;
+  bool _applying = false;
+  bool _creating = false;
   StreamSubscription<void>? _actions;
 
   @override
@@ -46,8 +49,10 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The day or the time zone may have changed.
-    if (state == AppLifecycleState.resumed) _update();
+    if (state != AppLifecycleState.resumed) return;
+    // The day or the time zone may have changed, or a to-do been ticked.
+    _update();
+    _applyTicks();
   }
 
   /// Completes or opens the task that was tapped on a widget. Waits until the
@@ -57,14 +62,89 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync>
     try {
       final action = await ref.read(homeWidgetServiceProvider).takeAction();
       if (action == null || !mounted) return;
+      if (action.eventId == null) {
+        await _create();
+        return;
+      }
       final event = _events?.where((e) => e.id == action.eventId).firstOrNull;
       if (event == null) return;
       if (action.complete && !event.isDone) {
-        await ref.read(taskCompletionProvider).setDone(event, true);
+        final completion = ref.read(taskCompletionProvider);
+        final date = action.date;
+        if (date != null && event.isSeries) {
+          await completion.completeRepeat(event, date);
+        } else {
+          await completion.setDone(event, true);
+        }
       }
       if (mounted) ref.read(routerProvider).push('/events/${event.id}');
     } on Object catch (e) {
       ref.read(loggerProvider).error('widget.tap_failed', e);
+    }
+  }
+
+  /// The + on the to-do widget.
+  Future<void> _create() async {
+    // This widget sits above the navigator, so it borrows its context.
+    final navigator =
+        ref.read(routerProvider).routerDelegate.navigatorKey.currentContext;
+    if (navigator == null || _creating || ref.read(maintenanceProvider).isOn) {
+      return;
+    }
+    _creating = true;
+    try {
+      await showEventSheet(navigator);
+    } finally {
+      _creating = false;
+    }
+  }
+
+  /// Saves what was ticked on the to-do widget while the app was away.
+  Future<void> _applyTicks() async {
+    final uid = ref.read(currentUserProvider)?.uid;
+    if (uid == null || _events == null || _applying) return;
+    if (ref.read(maintenanceProvider).isOn) return;
+    _applying = true;
+    try {
+      final widgets = ref.read(homeWidgetServiceProvider);
+      final ticks = await widgets.pendingTicks();
+      if (ticks.isEmpty || !mounted) return;
+      // Read afresh: a list still in the cache could undo a change made on
+      // another phone. Offline this throws, and the ticks are kept.
+      final events = {
+        for (final e in await ref.read(eventRepositoryProvider).allEvents(uid))
+          e.id: e,
+      };
+      final completion = ref.read(taskCompletionProvider);
+      final saved = <String>[];
+      for (final tick in ticks) {
+        final event = events[tick.eventId];
+        // Dropped if the task was since removed, finished or rescheduled.
+        if (event != null &&
+            !event.isDeleted &&
+            !event.isDone &&
+            event.category == EventCategory.event &&
+            event.isSeries == tick.series) {
+          if (tick.series) {
+            await completion.completeRepeat(event, tick.date!);
+          } else if (taskTime(event, ref.read(timeZoneServiceProvider)) ==
+              (tick.date, tick.minutes)) {
+            await completion.setDone(event, true);
+          }
+        }
+        saved.add(tick.id);
+        // Saved now, so the account says it is done. Forgetting the stopped
+        // reminder lets it come back if the task is marked not done.
+        if (tick.key != null) {
+          await ref.read(acknowledgementStoreProvider).remove(tick.key!);
+        }
+      }
+      await widgets.dropTicks(saved);
+    } on Object catch (e) {
+      // Tried again the next time the app is opened.
+      ref.read(loggerProvider).error('widget.tick_failed', e);
+    } finally {
+      _applying = false;
     }
   }
 
@@ -108,6 +188,7 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync>
       if (value.isLoading || !value.hasValue) return;
       _events = value.requireValue;
       _update();
+      _applyTicks();
       _handleTap();
     });
     return widget.child;

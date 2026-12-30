@@ -40,7 +40,13 @@ class ReminderSettingsSection extends ConsumerWidget {
           Column(
             children: [
               row('Notifications', 'Lets USync remind you.',
-                  permissions.notifications, scheduler.requestNotifications),
+                  permissions.notifications, () async {
+                final toast = AppToast.of(context);
+                await scheduler.requestNotifications();
+                if (!(await scheduler.permissions()).notifications) {
+                  toast.show('Still off. Turn them on in phone settings.');
+                }
+              }),
               row('On-time reminders', 'Without it reminders can be late.',
                   permissions.exactAlarms, scheduler.requestExactAlarms),
               row('Full-screen alarms', 'Shows Very high on a locked phone.',
@@ -59,8 +65,37 @@ class ReminderSettingsSection extends ConsumerWidget {
         const InfoBanner(
           icon: Icons.battery_alert_outlined,
           message: 'Silent mode, Do Not Disturb and battery saving can mute '
-              'or delay reminders. On some phones you may need to turn off '
-              'battery optimisation for USync.',
+              'or delay reminders. On Xiaomi, Redmi and some other phones, '
+              'also turn on Autostart for USync and set its battery saver to '
+              '"No restrictions".',
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.notification_add_outlined),
+          title: const Text('Send a test reminder'),
+          subtitle: const Text('One now and one in a minute.'),
+          onTap: () async {
+            final toast = AppToast.of(context);
+            try {
+              if (!(await scheduler.permissions()).notifications) {
+                toast.show('Notifications are off. Tap Allow above first.');
+                return;
+              }
+              final off = await scheduler.sendTest();
+              toast.show(off.isEmpty
+                  ? 'Sent. The second one arrives in a minute.'
+                  : 'Turned off in phone settings: ${off.join(', ')}.');
+            } on Object {
+              toast.show('This phone did not accept the test reminder.');
+            }
+          },
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.settings_applications_outlined),
+          title: const Text('Open phone settings for USync'),
+          onTap: scheduler.openAppSettings,
         ),
       ],
     );

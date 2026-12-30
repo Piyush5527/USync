@@ -19,8 +19,13 @@ class NextTaskWidgetProvider : AppWidgetProvider() {
             val items = WidgetData.load(context)
             val today = Calendar.getInstance()
             val date = WidgetData.iso(today)
-            // Tasks only (occasions are level 0), from today on.
-            val task = items.orEmpty().firstOrNull { it.level > 0 && it.date >= date }
+            // Tasks only (occasions are level 0), from today on. A Google
+            // meeting that has started is over, not waiting.
+            val task = items.orEmpty().firstOrNull {
+                val over = it.expires && it.date == date && it.minutes != null &&
+                    it.minutes < WidgetData.minutesNow(today)
+                it.level > 0 && it.date >= date && !over
+            }
 
             val shown = if (task == null) View.GONE else View.VISIBLE
             views.setViewVisibility(R.id.widget_next_detail_row, shown)
@@ -46,7 +51,7 @@ class NextTaskWidgetProvider : AppWidgetProvider() {
                             else -> R.string.widget_normal
                         },
                     ),
-                    WidgetData.whenText(context, task, today),
+                    WidgetData.whenText(context, task.date, task.minutes, today),
                     if (overdue) context.getString(R.string.widget_overdue) else null,
                 )
                 views.setTextViewText(R.id.widget_next_title, task.title)
@@ -58,7 +63,13 @@ class NextTaskWidgetProvider : AppWidgetProvider() {
                 )
                 views.setOnClickPendingIntent(
                     R.id.widget_done,
-                    WidgetData.openApp(context, 2, task.id, complete = true),
+                    WidgetData.openApp(
+                        context,
+                        2,
+                        task.id,
+                        complete = true,
+                        date = task.date,
+                    ),
                 )
             }
             manager.updateAppWidget(id, views)

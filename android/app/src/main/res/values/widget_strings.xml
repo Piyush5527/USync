@@ -12,4 +12,11 @@
     <string name="widget_normal">Normal</string>
     <string name="widget_high">High</string>
     <string name="widget_very_high">Very high</string>
+    <string name="widget_todo_name">USync to-dos</string>
+    <string name="widget_todo_description">To-dos and today\'s tasks, to tick off here.</string>
+    <string name="widget_todo_title">To-dos</string>
+    <string name="widget_no_todos">Nothing to do. Tap + to add.</string>
+    <string name="widget_add">New to-do</string>
+    <string name="widget_more">+%1$d more</string>
+    <string name="widget_tick">Mark done: %1$s</string>
 </resources>

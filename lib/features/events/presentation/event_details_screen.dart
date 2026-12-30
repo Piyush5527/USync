@@ -42,16 +42,19 @@ class EventDetailsScreen extends ConsumerWidget {
           ],
         ],
       ),
-      body: AsyncValueView<Event?>(
-        value: value,
-        onRetry: () => ref.invalidate(eventsProvider),
-        data: (event) => event == null
-            ? const EmptyState(
-                icon: Icons.search_off,
-                title: 'Event not found',
-                message: 'It may have been deleted.',
-              )
-            : _Details(event: event),
+      body: SafeArea(
+        top: false,
+        child: AsyncValueView<Event?>(
+          value: value,
+          onRetry: () => ref.invalidate(eventsProvider),
+          data: (event) => event == null
+              ? const EmptyState(
+                  icon: Icons.search_off,
+                  title: 'Event not found',
+                  message: 'It may have been deleted.',
+                )
+              : _Details(event: event),
+        ),
       ),
     );
   }

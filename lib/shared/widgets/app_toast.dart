@@ -64,7 +64,9 @@ class _ToastState extends State<_Toast> {
     return Positioned(
       left: AppSpacing.lg,
       right: AppSpacing.lg,
-      bottom: MediaQuery.viewInsetsOf(context).bottom + 96,
+      bottom: MediaQuery.viewInsetsOf(context).bottom +
+          MediaQuery.paddingOf(context).bottom +
+          96,
       child: IgnorePointer(
         child: Center(
           child: Semantics(

@@ -80,7 +80,7 @@ void main() {
 
     expect(planReminders([_task()], testNow, zones), isNotEmpty);
     expect(planReminders([done], testNow, zones), isEmpty);
-    expect(buildWidgetPayload([done], today, zones), '{"items":[]}');
+    expect(buildWidgetPayload([done], today, zones), '{"items":[],"todos":[]}');
   });
 
   test('the done time is only stored once there is one', () {
@@ -128,7 +128,7 @@ void main() {
     await signIn(tester);
 
     expect(find.text('Mark as not done'), findsOneWidget);
-    expect(widgets.payload, '{"items":[]}');
+    expect(widgets.payload, '{"items":[],"todos":[]}');
   });
 
   testWidgets('tapping the widget while open shows the task', (tester) async {

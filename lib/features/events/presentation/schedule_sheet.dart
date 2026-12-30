@@ -19,17 +19,12 @@ Future<ReminderDraft?> showScheduleSheet(
   required ReminderDraft initial,
   Event? existing,
 }) =>
-    showModalBottomSheet<ReminderDraft>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
+    showAppSheet<ReminderDraft>(
+      context,
       // Dragging would fight with the wheels.
       enableDrag: false,
-      builder: (_) => FractionallySizedBox(
-        heightFactor: 0.95,
-        child: _ScheduleSheet(initial: initial, existing: existing),
-      ),
+      heightFactor: 0.95,
+      builder: (_) => _ScheduleSheet(initial: initial, existing: existing),
     );
 
 enum _Picker { calendar, dateWheel, timeWheel }
@@ -179,7 +174,7 @@ class _ScheduleSheetState extends ConsumerState<_ScheduleSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
-            alignment: WrapAlignment.end,
+            alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppSpacing.sm,
             children: [

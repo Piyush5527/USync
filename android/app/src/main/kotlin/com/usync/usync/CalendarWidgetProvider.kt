@@ -133,7 +133,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
 
             for (item in next) {
                 val row = RemoteViews(context.packageName, R.layout.widget_event)
-                val detail = mutableListOf(WidgetData.whenText(context, item, today))
+                val detail = mutableListOf(WidgetData.whenText(context, item.date, item.minutes, today))
                 // Priority is written out too, never colour alone.
                 when (item.level) {
                     2 -> detail.add(context.getString(R.string.widget_high))

@@ -310,8 +310,29 @@ Defaults chosen by the implementation (change if wrong):
 - A repeating task may start today at a time already gone.
 - Removing the reminder from a dated item replaces it with a new to-do, so its Google copy is deleted. Items imported from Google keep their date.
 - Google Calendar gets the repeat rule; an ended series gets an end date. Undated to-dos are never sent.
-- The widget lists repeating tasks for the next 62 days.
+- The calendar and next-task widgets list repeating tasks for the next 62 days.
 - Done on a notification stops that reminder on this phone only; it does not tick the item in the app (unchanged, still open).
+
+## To-do widget, screen fixes and Android 9 (owner, 2026-12-30)
+
+Owner decisions:
+
+- A third widget, **USync to-dos**: undated to-dos and tasks due today or overdue, a tick on each row, and a **+** that opens the app on a new to-do.
+- A tick stays on the home screen. The row goes at once; the account is updated the next time the app is opened.
+
+Defaults chosen by the implementation (change if wrong):
+
+- Rows are ordered: today's tasks, undated to-dos (newest first), then overdue ones (newest first).
+- A tick also stops that item's reminder on this phone straight away. Once the tick is saved, marking the item not done in the app brings the reminder back. It does this by calling the receiver inside `flutter_local_notifications` that serves its Done button; check this after upgrading that package.
+- Until the app is opened, a ticked item is still open on other phones. There is no undo on the widget; use the app.
+- A tick is dropped if the item was rescheduled, finished or deleted before it could be saved.
+- A missed repeat, or a past Google event, is not shown as overdue.
+- The widget knows 31 repeats of each repeating task, so a daily one disappears if the app is not opened for a month.
+- Sheets stay above the navigation bar. All of them open through `showAppSheet`.
+- Settings > Reminders has **Send a test reminder** and **Open phone settings for USync**.
+- Below Android 13, "Allow" for notifications opens the system settings, as there is no permission dialog.
+
+**Open:** why reminders and chat did not notify on a Redmi Note 5 Pro (Android 9) is not confirmed. No device can be connected to the development laptop. Likely causes are MIUI limits (Autostart, battery saver) and blocked notification channels; the test button is there to narrow it down.
 
 ## Cloud Function speed (2026-12-28)
 

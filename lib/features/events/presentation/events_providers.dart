@@ -122,6 +122,16 @@ class TaskCompletion {
     return occurrence;
   }
 
+  /// Marks the repeat on [date], which may not be the current one any more.
+  Future<void> completeRepeat(Event event, CalendarDate date) async {
+    final done = event.doneThrough;
+    if (done != null && !done.isBefore(date)) return;
+    await _save(event, true, date);
+    final zones = _ref.read(timeZoneServiceProvider);
+    await _stopReminding(
+        event, zones.toUtc(WallTime(date, 12, 0), zones.deviceZoneId));
+  }
+
   Future<void> endSeries(Event event) async {
     await _save(event, true, null);
     await _stopReminding(event, _ref.read(clockProvider).now());

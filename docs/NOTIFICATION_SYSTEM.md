@@ -105,6 +105,12 @@ Test real devices where possible:
 - Reboot and time-zone change.
 Record observed behavior; do not infer reliability from emulator alone.
 
+### Checking a phone that stays silent
+1. Settings > Reminders > Send a test reminder: one arrives at once, one after a minute. It names any notification category that is switched off.
+2. Neither: check the app's notification switch and each notification category in the phone's settings, and Do Not Disturb.
+3. Only the first: turn on Autostart and remove battery limits (Xiaomi, Redmi and similar).
+4. Reminders are planned on each phone, so open USync there once after adding items elsewhere. Chat never notifies the sender's own account.
+
 ## 10. Safety and user experience
 - Provide a clear way to disable Very High behavior globally.
 - Avoid an endless audible loop.

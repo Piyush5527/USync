@@ -37,6 +37,20 @@ const _alarmPrefix = 'alarm:';
 
 /// Message notifications are not part of the event schedule.
 const _messagePrefix = 'msg:';
+
+/// Test reminders from Settings open nothing and survive rescheduling.
+const _testPrefix = 'test:';
+const _testNowId = 1;
+const _testLaterId = 2;
+
+const _normalDetails = AndroidNotificationDetails(
+  'reminders_normal',
+  'Reminders',
+  importance: Importance.high,
+  priority: Priority.high,
+  category: AndroidNotificationCategory.reminder,
+  visibility: NotificationVisibility.private,
+);
 const _alarmChannel = MethodChannel('usync/alarm');
 
 /// Android's FLAG_INSISTENT: repeat the sound until cancelled.
@@ -63,7 +77,9 @@ class LocalNotificationScheduler implements ReminderScheduler {
       ),
       onDidReceiveNotificationResponse: (response) {
         final payload = response.payload;
-        if (payload != null) scheduler._taps.add(_tapFrom(payload));
+        if (payload != null && !payload.startsWith(_testPrefix)) {
+          scheduler._taps.add(_tapFrom(payload));
+        }
       },
       onDidReceiveBackgroundNotificationResponse: onReminderActionInBackground,
     );
@@ -85,7 +101,9 @@ class LocalNotificationScheduler implements ReminderScheduler {
     final details = await _plugin.getNotificationAppLaunchDetails();
     if (details?.didNotificationLaunchApp != true) return null;
     final payload = details?.notificationResponse?.payload;
-    return payload == null ? null : _tapFrom(payload);
+    return payload == null || payload.startsWith(_testPrefix)
+        ? null
+        : _tapFrom(payload);
   }
 
   @override
@@ -104,8 +122,48 @@ class LocalNotificationScheduler implements ReminderScheduler {
       );
 
   @override
-  Future<void> requestNotifications() async =>
-      _android?.requestNotificationsPermission();
+  Future<void> requestNotifications() async {
+    final allowed = await _android?.requestNotificationsPermission() ?? false;
+    // Older Android has no dialog; its switch is in system settings.
+    if (!allowed) {
+      await _alarmChannel
+          .invokeMethod<void>('openNotificationSettingsIfBlocked');
+    }
+  }
+
+  @override
+  Future<void> openAppSettings() =>
+      _alarmChannel.invokeMethod<void>('openAppSettings');
+
+  @override
+  Future<List<String>> sendTest() async {
+    final exact = (await permissions()).exactAlarms;
+    const details = NotificationDetails(android: _normalDetails);
+    await _plugin.show(
+      id: _testNowId,
+      title: 'Test reminder 1 of 2',
+      body: 'Shown straight away.',
+      payload: '${_testPrefix}now',
+      notificationDetails: details,
+    );
+    await _plugin.zonedSchedule(
+      id: _testLaterId,
+      title: 'Test reminder 2 of 2',
+      body: 'Scheduled a minute ago.',
+      payload: '${_testPrefix}later',
+      scheduledDate: tz.TZDateTime.now(tz.UTC).add(const Duration(minutes: 1)),
+      androidScheduleMode: exact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+      notificationDetails: details,
+    );
+    // Android accepts these even when their category is switched off.
+    final channels = await _android?.getNotificationChannels() ?? const [];
+    return [
+      for (final channel in channels)
+        if (channel.importance == Importance.none) channel.name,
+    ];
+  }
 
   @override
   Future<void> requestExactAlarms() async =>
@@ -115,17 +173,26 @@ class LocalNotificationScheduler implements ReminderScheduler {
   Future<void> replaceAll(List<Reminder> reminders) async {
     final wanted = {for (final r in reminders) r.id};
     for (final pending in await _plugin.pendingNotificationRequests()) {
-      final message = pending.payload?.startsWith(_messagePrefix) ?? false;
-      if (!message && !wanted.contains(pending.id)) {
+      final payload = pending.payload ?? '';
+      final other =
+          payload.startsWith(_messagePrefix) || payload.startsWith(_testPrefix);
+      if (!other && !wanted.contains(pending.id)) {
         await _plugin.cancel(id: pending.id);
       }
     }
     final exact = (await permissions()).exactAlarms;
+    var failed = 0;
     for (final reminder in reminders) {
       // The time may have passed while earlier ones were being scheduled.
       if (!reminder.fireAt.isAfter(DateTime.now())) continue;
-      await _schedule(reminder, exact);
+      // One that cannot be scheduled must not cost the rest.
+      try {
+        await _schedule(reminder, exact);
+      } on Object {
+        failed++;
+      }
     }
+    if (failed > 0) throw StateError('$failed reminders not scheduled');
   }
 
   Future<void> _schedule(Reminder reminder, bool exact) {
@@ -156,14 +223,7 @@ class LocalNotificationScheduler implements ReminderScheduler {
     switch (reminder.kind) {
       case ReminderKind.single:
       case ReminderKind.missed:
-        return const AndroidNotificationDetails(
-          'reminders_normal',
-          'Reminders',
-          importance: Importance.high,
-          priority: Priority.high,
-          category: AndroidNotificationCategory.reminder,
-          visibility: NotificationVisibility.private,
-        );
+        return _normalDetails;
       case ReminderKind.repeat:
         final last = reminder.attempt == attemptsWhenRepeating - 1;
         return AndroidNotificationDetails(

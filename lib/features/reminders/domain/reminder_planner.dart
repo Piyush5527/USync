@@ -30,26 +30,31 @@ List<Reminder> planReminders(
   final reminders = <Reminder>[];
   for (final event in events) {
     if (event.isDeleted || event.isDone) continue;
-    final steps = _stepsFor(event.priority, fullScreenAlarms);
-    final starts = reminderStarts(event, nowUtc, zones)
-        .take(repeatsAhead(event.recurrence?.frequency));
-    for (final start in starts) {
-      final key = reminderKey(event.id, start);
-      if (acknowledged.contains(key)) continue;
+    // A record that cannot be read must not cost everyone else's reminders.
+    try {
+      final steps = _stepsFor(event.priority, fullScreenAlarms);
+      final starts = reminderStarts(event, nowUtc, zones)
+          .take(repeatsAhead(event.recurrence?.frequency));
+      for (final start in starts) {
+        final key = reminderKey(event.id, start);
+        if (acknowledged.contains(key)) continue;
 
-      for (var i = 0; i < steps.length; i++) {
-        final (kind, delay) = steps[i];
-        final fireAt = start.add(delay);
-        if (!fireAt.isAfter(nowUtc)) continue;
-        reminders.add(Reminder(
-          key: key,
-          eventId: event.id,
-          attempt: i,
-          fireAt: fireAt,
-          title: event.title,
-          kind: kind,
-        ));
+        for (var i = 0; i < steps.length; i++) {
+          final (kind, delay) = steps[i];
+          final fireAt = start.add(delay);
+          if (!fireAt.isAfter(nowUtc)) continue;
+          reminders.add(Reminder(
+            key: key,
+            eventId: event.id,
+            attempt: i,
+            fireAt: fireAt,
+            title: event.title,
+            kind: kind,
+          ));
+        }
       }
+    } on Object {
+      continue;
     }
   }
   reminders.sort((a, b) => a.fireAt.compareTo(b.fireAt));

@@ -53,6 +53,9 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
     if (state != AppLifecycleState.resumed) return;
     // Permissions may have changed in system settings.
     ref.invalidate(reminderPermissionsProvider);
+    // Does nothing once the phone is registered for push.
+    final uid = ref.read(authStateProvider).valueOrNull?.uid;
+    if (uid != null) unawaited(_registerForPush(uid));
     _sync();
   }
 

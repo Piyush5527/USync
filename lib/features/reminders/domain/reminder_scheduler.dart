@@ -59,6 +59,12 @@ abstract interface class ReminderScheduler {
 
   /// Stops showing the app over the lock screen.
   Future<void> endAlarm();
+
+  /// Shows one now and one in a minute. Returns the notification categories
+  /// turned off in phone settings.
+  Future<List<String>> sendTest();
+
+  Future<void> openAppSettings();
 }
 
 /// The user's global switch for Very High alarms.
@@ -81,6 +87,8 @@ abstract interface class AcknowledgementStore {
   Future<Set<String>> load();
 
   Future<void> add(String key);
+
+  Future<void> remove(String key);
 }
 
 /// Used in tests and wherever there is no notification system.
@@ -117,6 +125,12 @@ class NoopReminderScheduler implements ReminderScheduler {
 
   @override
   Future<void> endAlarm() async {}
+
+  @override
+  Future<List<String>> sendTest() async => const [];
+
+  @override
+  Future<void> openAppSettings() async {}
 }
 
 class InMemoryAcknowledgementStore implements AcknowledgementStore {
@@ -127,4 +141,7 @@ class InMemoryAcknowledgementStore implements AcknowledgementStore {
 
   @override
   Future<void> add(String key) async => _keys.add(key);
+
+  @override
+  Future<void> remove(String key) async => _keys.remove(key);
 }

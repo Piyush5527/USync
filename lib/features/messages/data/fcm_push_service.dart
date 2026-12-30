@@ -48,6 +48,11 @@ class FcmPushService implements PushService {
   StreamSubscription<String>? _refresh;
   StreamSubscription<RemoteMessage>? _foreground;
   String? _uid;
+  String? _registering;
+  bool _leaving = false;
+
+  /// Moves on at every registration and sign-out; only the latest one counts.
+  int _session = 0;
 
   @override
   String? openRoomId;
@@ -60,11 +65,24 @@ class FcmPushService implements PushService {
 
   @override
   Future<void> register(String uid) async {
-    if (_uid == uid) return;
-    _uid = uid;
+    if (_leaving || _uid == uid || _registering == uid) return;
+    final session = ++_session;
+    _uid = null;
+    _registering = uid;
+    try {
+      await _register(uid, session);
+      // Only now, so that a failed attempt is made again on the next resume.
+      if (session == _session) _uid = uid;
+    } finally {
+      if (session == _session) _registering = null;
+    }
+  }
+
+  Future<void> _register(String uid, int session) async {
     await _prefs.setString(_uidKey, uid);
     await _refresh?.cancel();
     await _foreground?.cancel();
+    if (session != _session) return;
     _foreground = FirebaseMessaging.onMessage.listen((message) async {
       if (!await _isForSignedInUser(message)) return;
       await handleMessagePush(
@@ -76,7 +94,7 @@ class FcmPushService implements PushService {
     _refresh = _messaging.onTokenRefresh.listen((t) => _save(uid, t));
     final token = await _messaging.getToken();
     // Not awaited: offline writes are queued by Firestore.
-    if (token != null) {
+    if (token != null && session == _session) {
       unawaited(_save(uid, token)
           .catchError((Object e) => _logger.error('push.register_failed', e)));
     }
@@ -84,20 +102,31 @@ class FcmPushService implements PushService {
 
   @override
   Future<void> unregister() async {
-    final uid = _uid;
+    final uid = _uid ?? _registering;
+    _session++;
     _uid = null;
-    await _refresh?.cancel();
-    await _foreground?.cancel();
-    await _prefs.remove(_uidKey);
+    _registering = null;
+    _leaving = true;
     try {
+      await _refresh?.cancel();
+      await _foreground?.cancel();
+      await _prefs.remove(_uidKey);
       final token = await _messaging.getToken();
       if (uid != null && token != null) {
-        await _device(uid, token).delete().timeout(const Duration(seconds: 5));
+        try {
+          await _device(uid, token)
+              .delete()
+              .timeout(const Duration(seconds: 5));
+        } on Object catch (e) {
+          _logger.error('push.unregister_failed', e);
+        }
       }
       // Invalidates the token even if the delete did not get through.
       await _messaging.deleteToken();
     } on Object catch (e) {
       _logger.error('push.unregister_failed', e);
+    } finally {
+      _leaving = false;
     }
   }
 }
